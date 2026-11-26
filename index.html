@@ -367,12 +367,12 @@ canvas.chart{width:100%;height:110px;display:block;margin-top:8px}
 
 <div class="overlay" id="wOverlay" hidden><div class="big" id="wOvBig"></div><div class="mute" id="wOvSub"></div><button style="margin-top:24px" id="wOvClose">知道了</button></div>
 
-<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
+<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script>if(typeof mqtt==='undefined')document.write('<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"><\/script>')</script>
 <script>
 (()=>{
 'use strict';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-const PREFIX='cunzhi-tw-beat-v2-';
 const now=()=>Date.now();
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -432,45 +432,64 @@ function fillSoundSelect(sel){sel.innerHTML=Object.entries(SOUNDS).map(([k,v])=>
 let wakeLock=null;
 async function keepAwake(){try{if('wakeLock' in navigator&&!wakeLock){wakeLock=await navigator.wakeLock.request('screen');wakeLock.addEventListener('release',()=>{wakeLock=null})}}catch(e){}}
 
-/* ---------------- 連線（PeerJS，透過網際網路，房間碼配對） ---------------- */
+/* ---------------- 連線（經 MQTT 伺服器轉送，雙伺服器備援，房間碼加密） ---------------- */
+const BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
 const Net={
-  peer:null,conn:null,code:'',role:'',lastRx:0,lastTry:0,on:{},
-  alive(){return !!(this.conn&&this.conn.open)&&now()-this.lastRx<5000},
-  send(o){if(this.conn&&this.conn.open){try{this.conn.send(o)}catch(e){}}},
-  attach(c){
-    c.on('open',()=>{if(this.conn&&this.conn!==c){try{this.conn.close()}catch(e){}}this.conn=c;this.lastRx=now();this.on.open&&this.on.open()});
-    c.on('data',d=>{if(c!==this.conn||!d)return;this.lastRx=now();if(d.t==='ping')return;this.on.data&&this.on.data(d)});
-    c.on('close',()=>{if(c===this.conn){this.conn=null;this.on.close&&this.on.close()}});
-    c.on('error',()=>{});
-  },
-  host(code,onReady){
-    this.role='wearer';this.code=code;
-    const p=new Peer(PREFIX+code,{debug:0});this.peer=p;
-    p.on('open',()=>onReady&&onReady(code));
-    p.on('connection',c=>this.attach(c));
-    p.on('disconnected',()=>setTimeout(()=>{try{if(!p.destroyed)p.reconnect()}catch(e){}},1500));
-    p.on('error',e=>{
-      if(e.type==='unavailable-id'){p.destroy();this.host(genCode(),onReady)}
-      else this.on.err&&this.on.err(e);
+  role:'',code:'',me:'',other:'',lastRx:0,on:{},clients:[],key:null,pubTopic:'',seq:0,maxSeq:new Map(),chain:Promise.resolve(),
+  ready(){return this.clients.some(c=>c.connected)},
+  alive(){return !!this.other&&now()-this.lastRx<5000},
+  async setup(code){
+    this.code=code;this.me=Math.random().toString(36).slice(2,10);
+    const enc=new TextEncoder();
+    const h=new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode('ctrl-dog-room:'+code)));
+    const base='ctrldog3/'+[...h.slice(0,12)].map(b=>b.toString(16).padStart(2,'0')).join('');
+    const km=await crypto.subtle.importKey('raw',enc.encode(code),'PBKDF2',false,['deriveKey']);
+    this.key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:enc.encode('ctrl-dog-salt-v3'),iterations:150000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+    const w=this.role==='wearer';this.pubTopic=base+(w?'/w':'/c');const sub=base+(w?'/c':'/w');
+    BROKERS.forEach(u=>{
+      let c;try{c=mqtt.connect(u,{clientId:'cd_'+this.me+'_'+Math.random().toString(36).slice(2,6),clean:true,reconnectPeriod:2000,connectTimeout:10000,keepalive:20})}catch(e){return}
+      c.on('connect',()=>c.subscribe(sub,{qos:0}));
+      c.on('message',(t,p)=>this.recv(p));
+      c.on('error',()=>{});
+      this.clients.push(c);
     });
   },
-  join(code){
-    this.role='ctrl';this.code=code;
-    const p=new Peer({debug:0});this.peer=p;
-    const tryConn=()=>{this.lastTry=now();this.attach(p.connect(PREFIX+code,{reliable:true,serialization:'json'}))};
-    p.on('open',tryConn);
-    p.on('disconnected',()=>setTimeout(()=>{try{if(!p.destroyed)p.reconnect()}catch(e){}},1500));
-    p.on('error',e=>{this.on.err&&this.on.err(e)});
-    setInterval(()=>{
-      if(this.conn&&this.conn.open&&now()-this.lastRx>8000){try{this.conn.close()}catch(e){}this.conn=null;this.on.close&&this.on.close()}
-      if(p.open&&!(this.conn&&this.conn.open)&&now()-this.lastTry>5000)tryConn();
-    },1000);
-  }
+  async recv(p){
+    let m;
+    try{
+      const raw=Uint8Array.from(atob(typeof p==='string'?p:new TextDecoder().decode(p)),c=>c.charCodeAt(0));
+      const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:raw.slice(0,12)},this.key,raw.slice(12));
+      m=JSON.parse(new TextDecoder().decode(pt));
+    }catch(e){return}
+    if(!m||typeof m.f!=='string'||!m.d||typeof m.n!=='number')return;
+    if((this.maxSeq.get(m.f)||0)>=m.n)return;
+    this.maxSeq.set(m.f,m.n);if(this.maxSeq.size>50)this.maxSeq.delete(this.maxSeq.keys().next().value);
+    const d=m.d;
+    if(this.role==='wearer'){if(d.t==='hello'||!this.other||!this.alive())this.other=m.f;else if(m.f!==this.other)return}
+    else this.other=m.f;
+    const was=this.alive();this.lastRx=now();
+    if(!was&&this.on.open)this.on.open();
+    if(d.t==='ping')return;
+    this.on.data&&this.on.data(d);
+  },
+  send(o){
+    if(!this.key)return;
+    const m={f:this.me,n:++this.seq,d:o};
+    this.chain=this.chain.then(async()=>{
+      const iv=crypto.getRandomValues(new Uint8Array(12));
+      const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},this.key,new TextEncoder().encode(JSON.stringify(m))));
+      const all=new Uint8Array(12+ct.length);all.set(iv);all.set(ct,12);
+      let s='';for(const b of all)s+=String.fromCharCode(b);const b64=btoa(s);
+      this.clients.forEach(c=>{if(c.connected)c.publish(this.pubTopic,b64,{qos:0})});
+    }).catch(()=>{});
+  },
+  async host(code,onReady){this.role='wearer';await this.setup(code);onReady&&onReady(code)},
+  async join(code){this.role='ctrl';await this.setup(code)}
 };
 setInterval(()=>Net.send({t:'ping'}),1500);
 document.addEventListener('visibilitychange',()=>{
   if(document.visibilityState==='visible'){
-    if(Net.peer&&Net.peer.disconnected&&!Net.peer.destroyed){try{Net.peer.reconnect()}catch(e){}}
+    Net.clients.forEach(c=>{if(!c.connected){try{c.reconnect()}catch(e){}}});
     if(Net.role)keepAwake();
   }
 });
@@ -561,8 +580,8 @@ function wRender(){
   $('#wsLeft').textContent=W.start?fmt(W.limits.minutes*60000-(t-W.start)):'--';
   $('#wTimer').textContent=W.start?fmt(t-W.start):'00:00';
   const alive=Net.alive();
-  $('#wDot').className='dot '+(alive?'ok':(Net.peer&&Net.peer.open?'wait':''));
-  $('#wConnTxt').textContent=alive?'他已連線':(Net.peer&&Net.peer.open?'等待他加入':'連線伺服器中…');
+  $('#wDot').className='dot '+(alive?'ok':(Net.ready()?'wait':''));
+  $('#wConnTxt').textContent=alive?'他已連線':(Net.ready()?'等待他加入':'連線伺服器中…');
   const needAudio=!Metro.ok()&&Metro.sound!=='none';
   const ban=$('#wBanner');
   if(needAudio&&!ban.querySelector('#wAudioFix')){ban.innerHTML='<button class="banner warn" id="wAudioFix">聲音未開啟，點這裡開啟節拍聲</button>';$('#wAudioFix').onclick=async()=>{await Metro.init();ban.innerHTML=''}}
@@ -643,7 +662,7 @@ function startWearer(){
   Metro.onBeat=wOnBeat;Metro.start(()=>W.out);
   Net.on={data:wOnData,open:()=>wSendLimits(),close:()=>{},err:e=>addLog($('#wLog'),'連線錯誤：'+e.type,'sys')};
   Net.host(genCode(),code=>{$('#wCode').textContent=code});
-  setInterval(wTick,100);setInterval(wRender,200);setInterval(wState,400);
+  setInterval(wTick,100);setInterval(wRender,200);setInterval(wState,500);
   chipsInto($('#wPresets'),['好舒服','快一點','慢一點','不要停','受不了了','求你','❤️'],t=>wMsg(t));
   $('#wSend').onclick=()=>{const v=$('#wMsg').value.trim();if(v){wMsg(v);$('#wMsg').value=''}};
   $('#wMsg').onkeydown=e=>{if(e.key==='Enter')$('#wSend').click()};
@@ -725,8 +744,8 @@ function cSignal(s){
 function flashBanner(text,cls){const b=$('#cBanner');b.innerHTML=`<div class="banner ${cls} flash">${esc(text)}</div>`;clearTimeout(flashBanner.tm);flashBanner.tm=setTimeout(()=>{if(!(C.st&&(C.st.locked||C.st.timeUp)))b.innerHTML=''},5000)}
 function cRender(){
   const st=C.st,alive=Net.alive();
-  $('#cDot').className='dot '+(alive?'ok':(Net.peer&&Net.peer.open?'wait':''));
-  $('#cConnTxt').textContent=alive?'已連線':(Net.peer&&Net.peer.open?'尋找她的房間…':'連線伺服器中…');
+  $('#cDot').className='dot '+(alive?'ok':(Net.ready()?'wait':''));
+  $('#cConnTxt').textContent=alive?'已連線':(Net.ready()?'等待小狗的房間…（確認房間碼正確，且小狗的頁面開著）':'連線伺服器中…');
   if(alive&&!C.wasAlive){addLog($('#cLog'),'已連上她的房間','sys');Net.send({t:'hello'})}
   if(!alive&&C.wasAlive){addLog($('#cLog'),'連線中斷，她的節拍已自動停止；重新連線中…','warn');cancelGames(true);C.pat=null;setSlider(0);setPatChips()}
   C.wasAlive=alive;
@@ -842,7 +861,7 @@ function startCtrl(code){
   code=String(code).toUpperCase().replace(/[^A-Z0-9]/g,'');
   if(code.length!==6){$('#cJoinStatus').textContent='房間碼應為六位';return}
   Metro.init();store.set('lastCode',code);show('cPlay');keepAwake();
-  Net.on={data:cOnData,open:()=>{},close:()=>{},err:e=>{if(e.type==='peer-unavailable')$('#cConnTxt').textContent='找不到房間，等待她開房…';else addLog($('#cLog'),'連線錯誤：'+e.type,'sys')}};
+  Net.on={data:cOnData,open:()=>{},close:()=>{},err:()=>{}};
   Net.join(code);
   setInterval(cRender,200);setInterval(cSample,1000);
   Metro.start(()=>($('#cListen').checked&&Net.alive()&&C.st)?C.st.bpm:0);
@@ -915,7 +934,7 @@ $('#cCode').onkeydown=e=>{if(e.key==='Enter')$('#cJoinBtn').click()};
 wSetupInit();
 const hm=location.hash.match(/^#r=?([A-Za-z0-9]{6})$/);
 if(hm){$('#cCode').value=hm[1].toUpperCase();show('cJoin')}else show('home');
-if(typeof Peer==='undefined'){document.body.insertAdjacentHTML('afterbegin','<div class="banner danger">連線元件載入失敗，請重新整理頁面。</div>')}
+if(typeof mqtt==='undefined'){document.body.insertAdjacentHTML('afterbegin','<div class="banner danger">連線元件載入失敗，請重新整理頁面。</div>')}
 })();
 </script>
 </body>
