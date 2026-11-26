@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="控制小狗">
+<meta name="theme-color" content="#120a14">
+<meta name="robots" content="noindex,nofollow">
+<title>控制小狗</title>
+<style>
+:root{--bg:#120a14;--card:#1d1221;--card2:#28192d;--line:#3a2741;--txt:#f5ecf7;--mute:#a991ae;--pink:#ff4f9a;--pink2:#c2185b;--orange:#ff8a3d;--yellow:#ffd23f;--red:#ff3b47;--green:#3ddc97}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--txt);font-family:-apple-system,"PingFang TC","Noto Sans TC",sans-serif;font-size:16px;-webkit-text-size-adjust:100%}
+body{padding:calc(env(safe-area-inset-top) + 10px) 14px calc(env(safe-area-inset-bottom) + 14px);min-height:100vh;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+body.flashing{background:#2a1020}
+input,textarea{user-select:text;-webkit-user-select:text}
+.screen{max-width:560px;margin:0 auto}
+[hidden]{display:none!important}
+h1{font-size:30px;margin:20px 0 4px;letter-spacing:2px}
+h2{font-size:18px;margin:0 0 10px}
+p{margin:6px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin:12px 0}
+.mute{color:var(--mute);font-size:14px;line-height:1.6}
+.small{font-size:13px}
+button{font:inherit;color:var(--txt);background:var(--card2);border:1px solid var(--line);border-radius:14px;min-height:48px;padding:10px 14px;cursor:pointer;touch-action:manipulation}
+button:active{transform:scale(.97)}
+button:disabled{opacity:.35}
+.btn-main{background:linear-gradient(135deg,var(--pink),var(--pink2));border:none;font-weight:700;width:100%;min-height:58px;font-size:18px;color:#fff}
+.btn-sec{width:100%}
+.row{display:flex;gap:8px;align-items:center}
+.row>*{flex:1}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.grid5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+label.field{display:block;margin:12px 0}
+label.field>span{display:flex;justify-content:space-between;font-size:14px;color:var(--mute);margin-bottom:6px}
+label.field>span b{color:var(--txt)}
+input[type=text],select{width:100%;font:inherit;font-size:16px;color:var(--txt);background:#0d070f;border:1px solid var(--line);border-radius:12px;padding:12px;-webkit-appearance:none;appearance:none}
+input[type=range]{width:100%;accent-color:var(--pink);height:38px;margin:0}
+.chk{display:flex;gap:10px;align-items:flex-start;margin:10px 0;font-size:15px;line-height:1.5}
+.chk input{width:22px;height:22px;accent-color:var(--pink);flex:none;margin-top:1px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:40px;padding:8px 12px;border-radius:999px;font-size:15px}
+.chip.on{background:var(--pink);border-color:var(--pink);color:#fff}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px;color:var(--mute)}
+.topbar button{min-height:40px;padding:6px 12px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--red);margin-right:6px;vertical-align:middle}
+.dot.ok{background:var(--green)}
+.dot.wait{background:var(--yellow)}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;text-align:center}
+.stat{background:var(--card2);border-radius:12px;padding:8px 2px}
+.stat b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
+.stat span{font-size:12px;color:var(--mute)}
+.orb-wrap{display:flex;justify-content:center;padding:14px 0 6px}
+.orb{width:230px;height:230px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 38%,#ff86bd,#8e1450 72%);box-shadow:0 0 50px 8px rgba(255,79,154,.35);transition:background .3s}
+.orb b{font-size:76px;line-height:1;font-variant-numeric:tabular-nums}
+.orb span{font-size:14px;opacity:.85;margin-top:4px}
+.orb.off{background:radial-gradient(circle at 50% 38%,#5b4a5e,#231a25 72%);box-shadow:none}
+.orb.cool{background:radial-gradient(circle at 50% 38%,#ffb37a,#8a3a0a 72%)}
+.reason{text-align:center;color:var(--yellow);min-height:24px;font-size:15px;font-weight:600}
+.event{text-align:center;font-size:17px;min-height:26px;margin:4px 0;color:#ffd6ea}
+.sig{min-height:72px;font-size:19px;font-weight:800;border:none;color:#fff}
+.sig.near{background:var(--orange);width:100%;min-height:84px;font-size:24px}
+.sig.more{background:var(--pink)}
+.sig.slow{background:#a6820f}
+.sig.lost{background:#4b3150}
+.stopbar{position:sticky;bottom:calc(env(safe-area-inset-bottom) + 6px);margin-top:14px;z-index:5}
+.btn-stop{width:100%;min-height:76px;background:var(--red);border:none;font-size:24px;font-weight:900;letter-spacing:3px;color:#fff;box-shadow:0 6px 28px rgba(255,59,71,.45)}
+.btn-hold{position:relative;overflow:hidden;width:100%;min-height:76px;background:#1f5a40;border:none;font-size:20px;font-weight:800;color:#fff}
+.btn-hold i{position:absolute;left:0;top:0;bottom:0;width:0;background:rgba(61,220,151,.55)}
+.btn-hold em{position:relative;font-style:normal}
+.log{max-height:190px;overflow:auto;font-size:15px;margin-bottom:8px;-webkit-overflow-scrolling:touch}
+.log div{padding:7px 2px;border-bottom:1px solid var(--line);line-height:1.4}
+.log .me{color:#ff9cc8}
+.log .sys{color:var(--mute);font-size:13px}
+.log .warn{color:var(--orange);font-weight:700}
+.banner{border-radius:14px;padding:12px;text-align:center;font-weight:700;margin:10px 0}
+.banner.warn{background:rgba(255,138,61,.15);border:1px solid var(--orange);color:var(--orange)}
+.banner.danger{background:rgba(255,59,71,.16);border:1px solid var(--red);color:#ff9aa1}
+button.banner{width:100%;font-size:16px}
+.flash{animation:fl .45s 8 alternate}
+@keyframes fl{to{background:var(--orange);color:#fff}}
+.overlay{position:fixed;inset:0;background:rgba(10,5,12,.94);display:flex;align-items:center;justify-content:center;flex-direction:column;z-index:50;padding:30px;text-align:center}
+.overlay .big{font-size:46px;font-weight:900;margin-bottom:12px}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:40;overflow:auto;padding:calc(env(safe-area-inset-top) + 16px) 14px 30px}
+.sheet .inner{max-width:560px;margin:0 auto}
+.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:12px}
+.tab{min-height:44px;padding:6px 4px;font-size:15px}
+.tab.on{background:var(--pink);border-color:var(--pink);color:#fff;font-weight:700}
+.bigval{font-size:64px;font-weight:900;text-align:center;line-height:1;font-variant-numeric:tabular-nums}
+.bigval small{font-size:18px;color:var(--mute);font-weight:600}
+canvas.chart{width:100%;height:110px;display:block;margin-top:8px}
+.edgebtn{width:100%;min-height:76px;background:var(--orange);border:none;font-size:24px;font-weight:900;color:#fff;letter-spacing:2px}
+.boost{width:100%;min-height:64px;background:#5a1d6b;border:none;font-weight:800;font-size:18px;color:#fff;margin-top:10px}
+.boost.on{background:var(--pink)}
+.code{font-size:42px;letter-spacing:8px;font-weight:900;text-align:center;font-family:ui-monospace,Menlo,monospace;margin:6px 0}
+.wheel-wrap{position:relative;display:flex;justify-content:center;margin:8px 0}
+.wheel-pin{position:absolute;top:-2px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:14px solid transparent;border-right:14px solid transparent;border-top:26px solid var(--yellow);z-index:2;filter:drop-shadow(0 2px 3px #000)}
+.locked-mask{opacity:.35;pointer-events:none}
+.sumrow{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line)}
+.sumrow b{font-size:18px}
+.pill{display:inline-block;padding:2px 8px;border-radius:999px;background:var(--card2);font-size:12px;color:var(--mute)}
+.center{text-align:center}
+.beatdots{display:flex;justify-content:center;gap:10px;margin-top:6px}
+.beatdots i{width:12px;height:12px;border-radius:50%;background:var(--line);transition:background .08s}
+.beatdots i.on{background:var(--pink)}
+@media (prefers-reduced-motion:reduce){.flash{animation:none}}
+</style>
+</head>
+<body>
+
+<!-- ================= 首頁 ================= -->
+<section class="screen" id="home">
+  <h1>控制小狗</h1>
+  <p class="mute">遠端雙人節拍遊戲：他控制節拍（BPM），小狗跟著手機的節拍聲。兩部 iPhone 用 Safari 開啟同一個網址，在任何地方、任何網路下都能連線。</p>
+  <div class="card">
+    <button class="btn-main" id="goWearer">我是小狗</button>
+    <p class="mute small center" style="margin-top:8px">由小狗先建立房間，再把邀請連結傳給他</p>
+  </div>
+  <div class="card">
+    <button class="btn-main" style="background:linear-gradient(135deg,#7b3fe4,#4a1d9c)" id="goCtrl">我是控制者</button>
+    <p class="mute small center" style="margin-top:8px">點開小狗傳來的連結，或輸入房間碼</p>
+  </div>
+  <div class="card mute">
+    <h2 style="color:var(--txt)">安全原則</h2>
+    <p>• 她的畫面永遠有「停止」鍵：一按，節拍立即停止，控制者無法覆蓋，直到她自己解除。</p>
+    <p>• 連線中斷或她離開本頁時，節拍會自動停止。</p>
+    <p>• 節拍上限、遊戲時間上限與最短冷卻時間由她設定，控制者無法超過。</p>
+  </div>
+</section>
+
+<!-- ================= 她：設定與同意 ================= -->
+<section class="screen" id="wSetup" hidden>
+  <div class="topbar"><button id="wSetupBack">‹ 返回</button><span>小狗的設定</span><span></span></div>
+
+  <div class="card">
+    <h2>遊戲規則</h2>
+    <p class="mute">你的手機會發出節拍聲，請跟著節拍。他會遠端控制節拍的快慢與節奏，並可隨時「寸止」——在你快到的時候讓節拍停下，冷卻後再繼續。你可以隨時回報「快到了」「還想要」「慢一點」。</p>
+    <p class="mute">你隨時可以按下紅色「停止」鍵，節拍立即停止，他無法繼續控制，直到你按住「解除」為止。</p>
+  </div>
+
+  <div class="card">
+    <h2>我的界線</h2>
+    <label class="field"><span>節拍上限<b><span id="wMaxVal">180</span> BPM</b></span><input type="range" id="wMax" min="60" max="240" step="10" value="180"></label>
+    <label class="field"><span>遊戲時間上限</span>
+      <select id="wMinutes"><option value="10">10 分鐘</option><option value="20">20 分鐘</option><option value="30" selected>30 分鐘</option><option value="45">45 分鐘</option><option value="60">60 分鐘</option><option value="90">90 分鐘</option></select></label>
+    <label class="field"><span>每次寸止的最短冷卻</span>
+      <select id="wMinCool"><option value="5">5 秒</option><option value="10" selected>10 秒</option><option value="20">20 秒</option><option value="30">30 秒</option></select></label>
+    <label class="chk"><input type="checkbox" id="wAllowRandom" checked><span>允許「命運輪盤」隨機事件</span></label>
+  </div>
+
+  <div class="card">
+    <h2>節拍聲</h2>
+    <div class="grid2">
+      <label class="field" style="margin:0"><span>音色</span><select id="wSound"></select></label>
+      <label class="field" style="margin:0"><span>音量 <b id="wVolVal">80%</b></span><input type="range" id="wVol" min="0.1" max="1" step="0.05" value="0.8"></label>
+    </div>
+    <label class="chk"><input type="checkbox" id="wFlash" checked><span>每一拍畫面閃動</span></label>
+    <button class="btn-sec" id="wTry">試聽（100 BPM，3 秒）</button>
+    <p class="mute small" style="margin-top:8px">若聽不到聲音，請調高音量；建議戴耳機。</p>
+  </div>
+
+  <div class="card">
+    <label class="chk"><input type="checkbox" id="wConsent"><span>我了解規則，自願參與，並知道可以隨時按「停止」。</span></label>
+    <button class="btn-main" id="wCreate" disabled>建立房間</button>
+  </div>
+</section>
+
+<!-- ================= 她：遊戲畫面 ================= -->
+<section class="screen" id="wPlay" hidden>
+  <div class="topbar">
+    <span><i class="dot" id="wDot"></i><span id="wConnTxt">等待他加入</span></span>
+    <span id="wTimer">00:00</span>
+    <button id="wSetBtn">⚙︎ 設定</button>
+  </div>
+
+  <div class="card center" id="wRoomCard">
+    <div class="mute">房間碼</div>
+    <div class="code" id="wCode">------</div>
+    <button class="btn-sec" id="wShare">傳送邀請給他</button>
+    <p class="mute small" id="wShareNote" style="margin-top:8px">他連線之前，不會有任何節拍。</p>
+  </div>
+
+  <div id="wBanner"></div>
+
+  <div class="orb-wrap"><div class="orb off" id="wOrb"><b id="wOut">0</b><span id="wOrbSub">BPM</span></div></div>
+  <div class="beatdots" id="wDots"><i></i><i></i><i></i><i></i></div>
+  <div class="reason" id="wReason"></div>
+  <div class="event" id="wEvent"></div>
+
+  <div class="stats" style="margin-top:10px">
+    <div class="stat"><b id="wsEdges">0</b><span>寸止</span></div>
+    <div class="stat"><b id="wsBeats">0</b><span>總拍數</span></div>
+    <div class="stat"><b id="wsLost">0</b><span>沒忍住</span></div>
+    <div class="stat"><b id="wsLeft">--</b><span>剩餘時間</span></div>
+  </div>
+
+  <div style="margin-top:14px">
+    <button class="sig near" id="sNear">快到了！</button>
+    <div class="grid3" style="margin-top:8px">
+      <button class="sig more" id="sMore">還想要</button>
+      <button class="sig slow" id="sSlow">慢一點</button>
+      <button class="sig lost" id="sLost">沒忍住</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>訊息</h2>
+    <div class="log" id="wLog"></div>
+    <div class="chips" id="wPresets"></div>
+    <div class="row" style="margin-top:8px"><input type="text" id="wMsg" placeholder="傳訊息給他…" enterkeyhint="send"><button id="wSend" style="flex:none">傳送</button></div>
+  </div>
+
+  <div class="stopbar">
+    <button class="btn-stop" id="wStop">停止</button>
+    <button class="btn-hold" id="wResume" hidden><i></i><em>按住 2 秒解除停止</em></button>
+  </div>
+</section>
+
+<!-- ================= 控制者：加入 ================= -->
+<section class="screen" id="cJoin" hidden>
+  <div class="topbar"><button id="cJoinBack">‹ 返回</button><span>控制者</span><span></span></div>
+  <div class="card">
+    <h2>輸入房間碼</h2>
+    <input type="text" id="cCode" maxlength="6" autocapitalize="characters" autocomplete="off" placeholder="六位房間碼" style="text-transform:uppercase;font-size:28px;letter-spacing:6px;text-align:center">
+    <button class="btn-main" id="cJoinBtn" style="margin-top:12px">加入</button>
+    <p class="mute small center" id="cJoinStatus" style="margin-top:8px"></p>
+  </div>
+</section>
+
+<!-- ================= 控制者：遊戲畫面 ================= -->
+<section class="screen" id="cPlay" hidden>
+  <div class="topbar">
+    <span><i class="dot" id="cDot"></i><span id="cConnTxt">連線中…</span></span>
+    <span id="cTimer">00:00</span>
+    <button id="cSetBtn">⚙︎ 設定</button>
+  </div>
+
+  <div id="cBanner"></div>
+
+  <div class="card">
+    <div class="bigval"><span id="cOut">0</span><small> BPM ／ 上限 <span id="cCap">--</span></small></div>
+    <div class="reason" id="cReason">等待她的狀態</div>
+    <div class="center"><span class="pill" id="cAudio">她的聲音：--</span> <span class="pill" id="cPat">節奏：固定</span></div>
+    <canvas class="chart" id="cChart"></canvas>
+    <div class="stats" style="margin-top:10px">
+      <div class="stat"><b id="csEdges">0</b><span>寸止</span></div>
+      <div class="stat"><b id="csNear">0</b><span>快到了</span></div>
+      <div class="stat"><b id="csLost">0</b><span>沒忍住</span></div>
+      <div class="stat"><b id="csLeft">--</b><span>剩餘時間</span></div>
+    </div>
+    <label class="chk"><input type="checkbox" id="cListen"><span>我也同步聽節拍</span></label>
+  </div>
+
+  <div id="cControls">
+    <div class="card">
+      <button class="edgebtn" id="cEdge">寸止！</button>
+      <div class="grid2" style="margin-top:10px">
+        <label class="field" style="margin:0"><span>冷卻時間</span>
+          <select id="cCool"><option value="5">5 秒</option><option value="10">10 秒</option><option value="20" selected>20 秒</option><option value="30">30 秒</option><option value="45">45 秒</option><option value="60">60 秒</option><option value="90">90 秒</option></select></label>
+        <label class="chk" style="margin:22px 0 0"><input type="checkbox" id="cAutoEdge"><span>她喊「快到了」時自動寸止</span></label>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab on" data-tab="free">自由</button>
+      <button class="tab" data-tab="chal">挑戰</button>
+      <button class="tab" data-tab="wheel">輪盤</button>
+      <button class="tab" data-tab="endure">忍耐</button>
+    </div>
+
+    <div class="card" data-panel="free">
+      <label class="field" style="margin-top:0"><span>節拍 <b><span id="fVal">0</span> BPM</b></span><input type="range" id="fSlider" min="0" max="180" value="0" step="5"></label>
+      <div class="grid5" id="fPresets"></div>
+      <h2 style="margin-top:14px">節奏變化</h2>
+      <div class="chips" id="fPatterns"></div>
+      <label class="field"><span>變化速度 <b id="fSpdVal">1×</b></span><input type="range" id="fSpeed" min="0.5" max="2" step="0.25" value="1"></label>
+      <button class="boost" id="fBoost">按住：最快節拍</button>
+    </div>
+
+    <div class="card" data-panel="chal" hidden>
+      <h2>寸止挑戰</h2>
+      <p class="mute">每一輪節拍從慢逐漸加快；她喊「快到了」就立即寸止，冷卻後進入下一輪，每輪最快節拍逐步提高。全部撐過後，由你決定結局。</p>
+      <div class="grid2">
+        <label class="field"><span>輪數</span><select id="chRounds"><option>3</option><option selected>5</option><option>7</option><option>10</option></select></label>
+        <label class="field"><span>加速到頂的時間</span><select id="chRamp"><option value="30">30 秒</option><option value="60" selected>60 秒</option><option value="90">90 秒</option><option value="120">120 秒</option></select></label>
+      </div>
+      <div class="grid2"><button class="btn-main" id="chStart" style="min-height:52px">開始挑戰</button><button id="chStop">中止</button></div>
+      <p class="reason" id="chStatus" style="margin-top:10px"></p>
+    </div>
+
+    <div class="card" data-panel="wheel" hidden>
+      <h2>命運輪盤</h2>
+      <div class="wheel-wrap"><div class="wheel-pin"></div><canvas id="wheel" width="560" height="560" style="width:280px;height:280px"></canvas></div>
+      <button class="btn-main" id="wheelSpin">轉動輪盤</button>
+      <p class="reason" id="wheelResult" style="margin-top:10px"></p>
+    </div>
+
+    <div class="card" data-panel="endure" hidden>
+      <h2>忍耐挑戰</h2>
+      <p class="mute">她必須跟著節拍撐過指定秒數；中途按「快到了」即算失敗，並立即寸止。</p>
+      <div class="grid2">
+        <label class="field"><span>秒數</span><select id="enSec"><option>30</option><option selected>60</option><option>90</option><option>120</option><option>180</option></select></label>
+        <label class="field"><span>節奏</span><select id="enPat"><option value="const">固定</option><option value="wave">波浪</option><option value="alt">快慢交替</option><option value="stairs" selected>階梯加速</option><option value="tease">隨機變速</option><option value="gap">斷續</option></select></label>
+      </div>
+      <label class="field"><span>節拍（佔她上限）<b id="enStrVal">80%</b></span><input type="range" id="enStr" min="30" max="100" step="10" value="80"></label>
+      <div class="grid2"><button class="btn-main" id="enStart" style="min-height:52px">開始</button><button id="enStop">中止</button></div>
+      <p class="reason" id="enStatus" style="margin-top:10px"></p>
+    </div>
+
+    <div class="card">
+      <h2>結局決定</h2>
+      <div class="grid3">
+        <button id="vAllow" style="background:#1f5a40;border:none">允許</button>
+        <button id="vDeny" style="background:#6b1d2a;border:none">不允許</button>
+        <button id="vMore" style="background:#5a1d6b;border:none">再一輪</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>訊息</h2>
+    <div class="log" id="cLog"></div>
+    <div class="chips" id="cPresets"></div>
+    <div class="row" style="margin-top:8px"><input type="text" id="cMsg" placeholder="傳訊息給她…" enterkeyhint="send"><button id="cSend" style="flex:none">傳送</button></div>
+  </div>
+
+  <button class="btn-sec" id="cAllStop" style="width:100%;min-height:56px;background:#3a1a20;border-color:#6b1d2a">全部歸零</button>
+</section>
+
+<!-- ================= 結算 ================= -->
+<section class="screen" id="sum" hidden>
+  <h1>本局結算</h1>
+  <div class="card" id="sumBody"></div>
+  <button class="btn-main" id="sumAgain">再玩一次</button>
+  <button class="btn-sec" id="sumHome" style="margin-top:10px">回首頁</button>
+</section>
+
+<!-- ================= 設定面板 ================= -->
+<div class="sheet" id="settings" hidden>
+  <div class="inner">
+    <div class="card">
+      <div class="topbar"><h2 style="margin:0;color:var(--txt)">設定</h2><button id="setClose">完成</button></div>
+      <div id="setW" hidden>
+        <label class="field"><span>節拍上限<b><span id="setMaxVal">180</span> BPM</b></span><input type="range" id="setMax" min="60" max="240" step="10" value="180"></label>
+        <label class="chk"><input type="checkbox" id="setAllowRandom"><span>允許命運輪盤</span></label>
+        <label class="chk"><input type="checkbox" id="setFlash"><span>每一拍畫面閃動</span></label>
+      </div>
+      <div class="grid2">
+        <label class="field" style="margin:0"><span>音色</span><select id="setSound"></select></label>
+        <label class="field" style="margin:0"><span>音量 <b id="setVolVal">80%</b></span><input type="range" id="setVol" min="0.1" max="1" step="0.05" value="0.8"></label>
+      </div>
+      <label class="chk" id="setChimeRow" hidden><input type="checkbox" id="setChime"><span>她回報時播放提示音</span></label>
+    </div>
+    <div class="card">
+      <button class="btn-sec" id="setEnd" style="background:#3a1a20;border-color:#6b1d2a">結束本局並查看結算</button>
+      <div id="endConfirm" hidden style="margin-top:10px">
+        <p class="center">確定要結束本局嗎？</p>
+        <div class="grid2"><button id="endYes" style="background:var(--red);border:none">結束</button><button id="endNo">取消</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="wOverlay" hidden><div class="big" id="wOvBig"></div><div class="mute" id="wOvSub"></div><button style="margin-top:24px" id="wOvClose">知道了</button></div>
+
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
+<script>
+(()=>{
+'use strict';
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const PREFIX='cunzhi-tw-beat-v2-';
+const now=()=>Date.now();
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=ms=>{const s=Math.max(0,Math.floor(ms/1000));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
+const store={get(k,d){try{const v=localStorage.getItem('czb_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('czb_'+k,JSON.stringify(v))}catch(e){}}};
+function show(id){$$('.screen').forEach(s=>s.hidden=s.id!==id);window.scrollTo(0,0)}
+const PAT_NAMES={const:'固定',wave:'波浪',alt:'快慢交替',stairs:'階梯加速',tease:'隨機變速',climb:'加速驟停',gap:'斷續',ramp:'挑戰加速'};
+const SOUNDS={wood:'木魚',click:'清脆滴答',beep:'電子嗶',drum:'低音鼓',clap:'拍手',none:'無聲（只看畫面）'};
+
+/* ---------------- 節拍器（Web Audio 精準排程） ---------------- */
+const Metro={
+  ctx:null,master:null,noise:null,vol:store.get('vol',0.8),sound:store.get('sound','wood'),
+  bpmFn:()=>0,next:0,last:0,timer:null,beats:0,onBeat:null,
+  async init(){
+    try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+    if(!this.ctx){
+      const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return false;
+      this.ctx=new AC();this.master=this.ctx.createGain();this.master.gain.value=this.vol;this.master.connect(this.ctx.destination);
+      const len=Math.floor(this.ctx.sampleRate*0.2),buf=this.ctx.createBuffer(1,len,this.ctx.sampleRate),d=buf.getChannelData(0);
+      for(let i=0;i<len;i++)d[i]=Math.random()*2-1;this.noise=buf;
+    }
+    if(this.ctx.state!=='running'){try{await this.ctx.resume()}catch(e){}}
+    return this.ctx.state==='running';
+  },
+  ok(){return !!this.ctx&&this.ctx.state==='running'},
+  setVol(v){this.vol=v;store.set('vol',v);if(this.master)this.master.gain.value=v},
+  setSound(s){this.sound=s;store.set('sound',s)},
+  start(fn){this.bpmFn=fn;if(!this.timer)this.timer=setInterval(()=>this.schedule(),25)},
+  schedule(){
+    if(!this.ok())return;
+    const ct=this.ctx.currentTime;let bpm=this.bpmFn();
+    if(!bpm){this.next=0;return}
+    if(!this.next)this.next=ct+0.05;
+    this.next=Math.max(ct+0.01,Math.min(this.next,(this.last||0)+60/bpm));
+    while(this.next<ct+0.12){
+      const at=this.next;this.click(at);this.last=at;
+      setTimeout(()=>{this.beats++;this.onBeat&&this.onBeat(bpm)},Math.max(0,(at-ct)*1000));
+      bpm=this.bpmFn();if(!bpm){this.next=0;return}
+      this.next=at+60/bpm;
+    }
+  },
+  click(t,kind){
+    const c=this.ctx,s=kind||this.sound;if(!c||s==='none')return;
+    const g=c.createGain();g.connect(this.master);
+    const env=(peak,dur)=>{g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+0.003);g.gain.exponentialRampToValueAtTime(0.0001,t+dur)};
+    if(s==='wood'){const o=c.createOscillator();o.type='sine';o.frequency.setValueAtTime(1100,t);o.frequency.exponentialRampToValueAtTime(700,t+0.05);o.connect(g);env(0.9,0.07);o.start(t);o.stop(t+0.09)}
+    else if(s==='click'){const o=c.createOscillator();o.type='square';o.frequency.setValueAtTime(2400,t);o.connect(g);env(0.35,0.025);o.start(t);o.stop(t+0.04)}
+    else if(s==='beep'){const o=c.createOscillator();o.type='square';o.frequency.setValueAtTime(880,t);o.connect(g);env(0.25,0.08);o.start(t);o.stop(t+0.1)}
+    else if(s==='drum'){const o=c.createOscillator();o.type='sine';o.frequency.setValueAtTime(160,t);o.frequency.exponentialRampToValueAtTime(45,t+0.14);o.connect(g);env(1,0.18);o.start(t);o.stop(t+0.2)}
+    else if(s==='clap'){const n=c.createBufferSource();n.buffer=this.noise;const f=c.createBiquadFilter();f.type='bandpass';f.frequency.value=1500;f.Q.value=0.8;n.connect(f);f.connect(g);env(1,0.1);n.start(t);n.stop(t+0.12)}
+  },
+  chime(){if(!this.ok())return;const c=this.ctx,t=c.currentTime;[[880,0],[1320,0.14]].forEach(([f,d])=>{const o=c.createOscillator(),g=c.createGain();o.frequency.value=f;o.connect(g);g.connect(this.master);g.gain.setValueAtTime(0.0001,t+d);g.gain.exponentialRampToValueAtTime(0.5,t+d+0.01);g.gain.exponentialRampToValueAtTime(0.0001,t+d+0.3);o.start(t+d);o.stop(t+d+0.32)})}
+};
+function fillSoundSelect(sel){sel.innerHTML=Object.entries(SOUNDS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');sel.value=Metro.sound}
+
+/* ---------------- 螢幕常亮 ---------------- */
+let wakeLock=null;
+async function keepAwake(){try{if('wakeLock' in navigator&&!wakeLock){wakeLock=await navigator.wakeLock.request('screen');wakeLock.addEventListener('release',()=>{wakeLock=null})}}catch(e){}}
+
+/* ---------------- 連線（PeerJS，透過網際網路，房間碼配對） ---------------- */
+const Net={
+  peer:null,conn:null,code:'',role:'',lastRx:0,lastTry:0,on:{},
+  alive(){return !!(this.conn&&this.conn.open)&&now()-this.lastRx<5000},
+  send(o){if(this.conn&&this.conn.open){try{this.conn.send(o)}catch(e){}}},
+  attach(c){
+    c.on('open',()=>{if(this.conn&&this.conn!==c){try{this.conn.close()}catch(e){}}this.conn=c;this.lastRx=now();this.on.open&&this.on.open()});
+    c.on('data',d=>{if(c!==this.conn||!d)return;this.lastRx=now();if(d.t==='ping')return;this.on.data&&this.on.data(d)});
+    c.on('close',()=>{if(c===this.conn){this.conn=null;this.on.close&&this.on.close()}});
+    c.on('error',()=>{});
+  },
+  host(code,onReady){
+    this.role='wearer';this.code=code;
+    const p=new Peer(PREFIX+code,{debug:0});this.peer=p;
+    p.on('open',()=>onReady&&onReady(code));
+    p.on('connection',c=>this.attach(c));
+    p.on('disconnected',()=>setTimeout(()=>{try{if(!p.destroyed)p.reconnect()}catch(e){}},1500));
+    p.on('error',e=>{
+      if(e.type==='unavailable-id'){p.destroy();this.host(genCode(),onReady)}
+      else this.on.err&&this.on.err(e);
+    });
+  },
+  join(code){
+    this.role='ctrl';this.code=code;
+    const p=new Peer({debug:0});this.peer=p;
+    const tryConn=()=>{this.lastTry=now();this.attach(p.connect(PREFIX+code,{reliable:true,serialization:'json'}))};
+    p.on('open',tryConn);
+    p.on('disconnected',()=>setTimeout(()=>{try{if(!p.destroyed)p.reconnect()}catch(e){}},1500));
+    p.on('error',e=>{this.on.err&&this.on.err(e)});
+    setInterval(()=>{
+      if(this.conn&&this.conn.open&&now()-this.lastRx>8000){try{this.conn.close()}catch(e){}this.conn=null;this.on.close&&this.on.close()}
+      if(p.open&&!(this.conn&&this.conn.open)&&now()-this.lastTry>5000)tryConn();
+    },1000);
+  }
+};
+setInterval(()=>Net.send({t:'ping'}),1500);
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='visible'){
+    if(Net.peer&&Net.peer.disconnected&&!Net.peer.destroyed){try{Net.peer.reconnect()}catch(e){}}
+    if(Net.role)keepAwake();
+  }
+});
+function genCode(){const a='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let s='';for(const x of crypto.getRandomValues(new Uint32Array(6)))s+=a[x%a.length];return s}
+
+/* ---------------- 共用 ---------------- */
+function addLog(el,text,cls){
+  const d=document.createElement('div');if(cls)d.className=cls;
+  const t=new Date(),ts=document.createElement('span');ts.className='mute small';ts.textContent=String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0')+' ';
+  d.append(ts,document.createTextNode(text));el.append(d);while(el.children.length>80)el.firstChild.remove();el.scrollTop=el.scrollHeight;
+}
+function chipsInto(el,list,fn){el.innerHTML='';list.forEach(t=>{const b=document.createElement('button');b.className='chip';b.textContent=t;b.onclick=()=>fn(t);el.append(b)})}
+function holdButton(btn,ms,fn){
+  const bar=btn.querySelector('i');let st=0,raf=0;
+  const stop=()=>{st=0;cancelAnimationFrame(raf);bar.style.width='0'};
+  const step=()=>{if(!st)return;const p=Math.min(1,(now()-st)/ms);bar.style.width=(p*100)+'%';if(p>=1){stop();fn()}else raf=requestAnimationFrame(step)};
+  btn.addEventListener('pointerdown',e=>{e.preventDefault();st=now();step()});
+  ['pointerup','pointerleave','pointercancel'].forEach(ev=>btn.addEventListener(ev,stop));
+}
+
+/* ---------------- 節奏變化（輸出 BPM） ---------------- */
+function patVal(p,t){
+  const s=((t-p.t0)/1000)*(p.speed||1),B=p.base;
+  switch(p.name){
+    case'const':return B;
+    case'wave':return B*(0.4+0.6*(0.5-0.5*Math.cos(2*Math.PI*s/12)));
+    case'alt':return (s%8)<4?B:B*0.5;
+    case'stairs':return B*Math.min(1,(Math.floor(s/8)+1)/5);
+    case'tease':if(!p.next||t>p.next){p.cur=Math.random()<0.2?0:B*(0.35+0.65*Math.random());p.next=t+(2000+Math.random()*3000)/(p.speed||1)}return p.cur;
+    case'climb':{const c=s%24;return c<20?B*(0.3+0.7*c/20):0}
+    case'gap':return (s%8)<6?B:0;
+    case'ramp':return B*(0.3+0.7*Math.min(1,((t-p.t0)/1000)/(p.rampSec||60)));
+  }
+  return 0;
+}
+const MIN_BPM=20;
+
+/* ================================================================
+   她：節拍與安全引擎
+   ================================================================ */
+const W={
+  limits:{max:180,minutes:30,minCool:10,allowRandom:true},flash:store.get('flash',true),
+  base:0,pattern:null,boostV:0,boostAt:0,coolUntil:0,locked:false,slowUntil:0,
+  out:0,reason:'',start:0,edges:0,edgeTimes:[],near:0,lastNear:0,lost:0,maxOut:0,beats0:0,timeUp:false,ended:false,
+  wasAlive:false,verdict:'',lastTick:0,dot:0,
+};
+function wResetGame(){Object.assign(W,{base:0,pattern:null,boostV:0,coolUntil:0,locked:false,slowUntil:0,start:Net.alive()?now():0,edges:0,edgeTimes:[],near:0,lastNear:0,lost:0,maxOut:0,beats0:Metro.beats,timeUp:false,ended:false,verdict:''});$('#wEvent').textContent='';$('#wStop').hidden=false;$('#wResume').hidden=true}
+function wSendLimits(){Net.send({t:'limits',limits:W.limits})}
+function wClearDrive(){W.base=0;W.pattern=null;W.boostV=0}
+
+function wTick(){
+  const t=now(),alive=Net.alive();
+  if(alive&&!W.wasAlive){$('#wRoomCard').hidden=true;if(!W.start){W.start=t;W.beats0=Metro.beats}addLog($('#wLog'),'他已連線','sys');keepAwake()}
+  if(!alive&&W.wasAlive){wClearDrive();addLog($('#wLog'),'連線中斷，節拍已自動停止','warn');$('#wRoomCard').hidden=false}
+  W.wasAlive=alive;
+  if(W.start&&!W.timeUp&&!W.ended&&t-W.start>W.limits.minutes*60000){W.timeUp=true;wClearDrive();Net.send({t:'signal',s:'timeup'})}
+  if(W.boostV&&t-W.boostAt>20000)W.boostV=0;
+  if(W.pattern&&W.pattern.until&&t>W.pattern.until){W.pattern=null;W.base=0}
+  let v=0,reason='';
+  if(W.ended)reason='本局已結束';
+  else if(W.locked)reason='已停止（只有你能解除）';
+  else if(W.timeUp)reason='已達你設定的時間上限';
+  else if(!alive)reason=W.start?'連線中斷，節拍已停止':'等待他加入';
+  else if(t<W.coolUntil){reason=`寸止！停下來…${Math.ceil((W.coolUntil-t)/1000)} 秒`;if(W.pattern){const dt=t-(W.lastTick||t);W.pattern.t0+=dt;if(W.pattern.until)W.pattern.until+=dt}}
+  else{
+    v=W.pattern?patVal(W.pattern,t):W.base;
+    if(W.boostV)v=Math.max(v,W.boostV);
+    if(t<W.slowUntil){v*=0.6;reason=`放慢中…${Math.ceil((W.slowUntil-t)/1000)} 秒`}
+  }
+  W.lastTick=t;
+  v=Math.round(clamp(v,0,W.limits.max));if(v>0&&v<MIN_BPM)v=MIN_BPM;
+  W.out=v;W.reason=reason;if(v>W.maxOut)W.maxOut=v;
+}
+function wOnBeat(bpm){
+  const dots=$$('#wDots i');W.dot=(W.dot+1)%dots.length;dots.forEach((d,i)=>d.classList.toggle('on',i===W.dot));
+  if(!W.flash)return;
+  const dur=Math.max(90,Math.min(260,60000/bpm*0.6));
+  $('#wOrb').animate([{transform:'scale(1.12)'},{transform:'scale(1)'}],{duration:dur,easing:'ease-out'});
+  document.body.classList.add('flashing');setTimeout(()=>document.body.classList.remove('flashing'),Math.min(120,dur/2));
+}
+function wRender(){
+  const t=now(),orb=$('#wOrb'),v=W.out;
+  $('#wOut').textContent=v;
+  orb.className='orb '+(v>0?'':(t<W.coolUntil?'cool':'off'));
+  $('#wOrbSub').textContent=W.boostV?'BPM・最快':(W.pattern?'BPM・'+(PAT_NAMES[W.pattern.name]||''):'BPM');
+  $('#wReason').textContent=W.reason;
+  $('#wsEdges').textContent=W.edges;$('#wsBeats').textContent=W.start?Metro.beats-W.beats0:0;$('#wsLost').textContent=W.lost;
+  $('#wsLeft').textContent=W.start?fmt(W.limits.minutes*60000-(t-W.start)):'--';
+  $('#wTimer').textContent=W.start?fmt(t-W.start):'00:00';
+  const alive=Net.alive();
+  $('#wDot').className='dot '+(alive?'ok':(Net.peer&&Net.peer.open?'wait':''));
+  $('#wConnTxt').textContent=alive?'他已連線':(Net.peer&&Net.peer.open?'等待他加入':'連線伺服器中…');
+  const needAudio=!Metro.ok()&&Metro.sound!=='none';
+  const ban=$('#wBanner');
+  if(needAudio&&!ban.querySelector('#wAudioFix')){ban.innerHTML='<button class="banner warn" id="wAudioFix">聲音未開啟，點這裡開啟節拍聲</button>';$('#wAudioFix').onclick=async()=>{await Metro.init();ban.innerHTML=''}}
+  else if(!needAudio&&ban.querySelector('#wAudioFix'))ban.innerHTML='';
+}
+function wState(){
+  const t=now();
+  Net.send({t:'state',bpm:W.out,reason:W.reason,cool:Math.max(0,Math.ceil((W.coolUntil-t)/1000)),locked:W.locked,timeUp:W.timeUp,ended:W.ended,
+    edges:W.edges,near:W.near,lost:W.lost,elapsed:W.start?t-W.start:0,pat:W.pattern?W.pattern.name:'',boost:!!W.boostV,
+    audio:Metro.sound==='none'?'none':(Metro.ok()?'on':'off'),sound:Metro.sound,limits:W.limits});
+}
+function wEdge(cool,count){
+  cool=Math.max(+cool||0,W.limits.minCool);
+  W.coolUntil=now()+cool*1000;wClearDrive();
+  if(count!==false){W.edges++;W.edgeTimes.push(now())}
+  W.lastNear=0;
+}
+function wSignal(s){
+  const t=now();
+  if(s==='near'){W.near++;W.lastNear=t}
+  if(s==='slow')W.slowUntil=t+30000;
+  if(s==='lost')W.lost++;
+  if(s==='stop'){W.locked=true;wClearDrive();$('#wStop').hidden=true;$('#wResume').hidden=false}
+  if(s==='resume'){W.locked=false;wClearDrive();$('#wStop').hidden=false;$('#wResume').hidden=true}
+  Net.send({t:'signal',s});
+  const label={near:'快到了！',more:'還想要',slow:'慢一點（自動放慢 30 秒）',lost:'沒忍住',stop:'按下停止',resume:'解除停止'}[s];
+  addLog($('#wLog'),'我：'+label,'me');
+}
+function wSummary(){
+  const t=now(),gaps=[];let prev=W.start;W.edgeTimes.forEach(e=>{gaps.push(e-prev);prev=e});
+  return{dur:W.start?t-W.start:0,edges:W.edges,near:W.near,lost:W.lost,maxOut:W.maxOut,cap:W.limits.max,beats:W.start?Metro.beats-W.beats0:0,avgGap:gaps.length?gaps.reduce((a,b)=>a+b,0)/gaps.length:0,verdict:W.verdict};
+}
+function wEnd(){W.ended=true;wClearDrive();const s=wSummary();Net.send({t:'summary',sum:s});showSummary(s)}
+function wOverlay(big,sub,ms){$('#wOvBig').textContent=big;$('#wOvSub').textContent=sub||'';$('#wOverlay').hidden=false;clearTimeout(wOverlay.tm);if(ms)wOverlay.tm=setTimeout(()=>$('#wOverlay').hidden=true,ms)}
+
+function wOnData(d){
+  const B=v=>clamp(+v||0,0,240);
+  switch(d.t){
+    case'hello':wSendLimits();break;
+    case'set':W.pattern=null;W.base=B(d.v);break;
+    case'pattern':
+      if(!d.name){W.pattern=null;W.base=B(d.base)}
+      else if(d.keep&&W.pattern&&W.pattern.name===d.name){W.pattern.base=B(d.base);W.pattern.speed=+d.speed||1}
+      else W.pattern={name:String(d.name),base:B(d.base),speed:+d.speed||1,t0:now(),until:d.dur?now()+d.dur*1000:0,rampSec:+d.rampSec||60};
+      break;
+    case'boost':W.boostV=B(d.v);W.boostAt=now();break;
+    case'edge':wEdge(d.cool,d.count);break;
+    case'zero':wClearDrive();break;
+    case'info':$('#wEvent').textContent=d.text||'';break;
+    case'verdict':{
+      W.verdict=d.v;const m={allow:['他允許你了','可以了，不用再忍了'],deny:['不允許','還不行，繼續忍住'],more:['再來一輪','還沒結束']}[d.v];
+      if(m)wOverlay(m[0],m[1],7000);break;}
+    case'msg':addLog($('#wLog'),'他：'+d.text);break;
+    case'end':wEnd();break;
+    case'restart':wResetGame();show('wPlay');break;
+  }
+}
+
+/* ---- 她：設定畫面 ---- */
+function wSetupInit(){
+  const m=$('#wMax');m.oninput=()=>$('#wMaxVal').textContent=m.value;
+  fillSoundSelect($('#wSound'));$('#wSound').onchange=e=>Metro.setSound(e.target.value);
+  $('#wVol').value=Metro.vol;$('#wVolVal').textContent=Math.round(Metro.vol*100)+'%';
+  $('#wVol').oninput=e=>{Metro.setVol(+e.target.value);$('#wVolVal').textContent=Math.round(Metro.vol*100)+'%'};
+  $('#wFlash').checked=W.flash;$('#wFlash').onchange=e=>{W.flash=e.target.checked;store.set('flash',W.flash)};
+  $('#wTry').onclick=async()=>{await Metro.init();const end=now()+3000;Metro.start(()=>now()<end?100:0)};
+  $('#wConsent').onchange=e=>$('#wCreate').disabled=!e.target.checked;
+  $('#wCreate').onclick=async()=>{
+    await Metro.init();
+    W.limits={max:+$('#wMax').value,minutes:+$('#wMinutes').value,minCool:+$('#wMinCool').value,allowRandom:$('#wAllowRandom').checked};
+    store.set('limits',W.limits);startWearer();
+  };
+  const L=store.get('limits',null);
+  if(L&&L.max>=60){$('#wMax').value=L.max;$('#wMaxVal').textContent=L.max;$('#wMinutes').value=L.minutes;$('#wMinCool').value=L.minCool;$('#wAllowRandom').checked=L.allowRandom}
+}
+function startWearer(){
+  show('wPlay');keepAwake();
+  Metro.onBeat=wOnBeat;Metro.start(()=>W.out);
+  Net.on={data:wOnData,open:()=>wSendLimits(),close:()=>{},err:e=>addLog($('#wLog'),'連線錯誤：'+e.type,'sys')};
+  Net.host(genCode(),code=>{$('#wCode').textContent=code});
+  setInterval(wTick,100);setInterval(wRender,200);setInterval(wState,400);
+  chipsInto($('#wPresets'),['好舒服','快一點','慢一點','不要停','受不了了','求你','❤️'],t=>wMsg(t));
+  $('#wSend').onclick=()=>{const v=$('#wMsg').value.trim();if(v){wMsg(v);$('#wMsg').value=''}};
+  $('#wMsg').onkeydown=e=>{if(e.key==='Enter')$('#wSend').click()};
+  $('#sNear').onclick=()=>wSignal('near');$('#sMore').onclick=()=>wSignal('more');$('#sSlow').onclick=()=>wSignal('slow');$('#sLost').onclick=()=>wSignal('lost');
+  $('#wStop').onclick=()=>wSignal('stop');
+  holdButton($('#wResume'),2000,()=>wSignal('resume'));
+  $('#wShare').onclick=async()=>{
+    const url=location.origin+location.pathname+'#r'+Net.code;const text=`控制小狗，房間碼 ${Net.code}`;
+    try{if(navigator.share){await navigator.share({title:'控制小狗',text,url});return}}catch(e){if(e&&e.name==='AbortError')return}
+    try{await navigator.clipboard.writeText(text+'\n'+url);$('#wShareNote').textContent='已複製邀請連結，貼給他即可。'}catch(e){$('#wShareNote').textContent='請把這個網址傳給他：'+url}
+  };
+  $('#wOvClose').onclick=()=>$('#wOverlay').hidden=true;
+}
+function wMsg(t){Net.send({t:'msg',text:t});addLog($('#wLog'),'我：'+t,'me')}
+
+/* ================================================================
+   控制者
+   ================================================================ */
+const C={limits:null,st:null,base:0,pat:null,speed:1,hist:[],lastEdges:0,lastNear:0,wasAlive:false,lockedShown:false,chime:store.get('chime',true)};
+const CH={on:false,round:0,N:5,ramp:60,phase:'',timer:null};
+const EN={on:false,until:0,timer:null};
+const WHEEL=[
+  {label:'溫柔慢拍',pat:'wave',f:0.5,dur:40},
+  {label:'全速衝刺',pat:'const',f:1,dur:15},
+  {label:'完全停止',edge:30},
+  {label:'快慢交替',pat:'alt',f:0.9,dur:40},
+  {label:'隨機變速',pat:'tease',f:0.9,dur:40},
+  {label:'加速驟停',pat:'climb',f:1,dur:48},
+  {label:'階梯加速',pat:'stairs',f:1,dur:40},
+  {label:'斷續',pat:'gap',f:0.8,dur:32},
+  {label:'他來決定',free:true},
+  {label:'說出感覺',task:'用文字告訴他你現在的感覺'},
+];
+const cap=()=>C.limits?C.limits.max:180;
+function throttle(fn,ms){let last=0,tm=null;return()=>{const t=now();clearTimeout(tm);if(t-last>=ms){last=t;fn()}else tm=setTimeout(()=>{last=now();fn()},ms-(t-last))}}
+const sendDrive=throttle(()=>{
+  if(C.pat)Net.send({t:'pattern',name:C.pat,base:C.base,speed:C.speed,keep:true});
+  else Net.send({t:'set',v:C.base});
+},110);
+function cancelGames(silent){
+  if(CH.on){CH.on=false;clearTimeout(CH.timer);CH.phase='';if(!silent)$('#chStatus').textContent='挑戰已中止'}
+  if(EN.on){EN.on=false;clearTimeout(EN.timer);if(!silent)$('#enStatus').textContent='已中止'}
+}
+function setSlider(v){C.base=v;$('#fSlider').value=v;$('#fVal').textContent=v}
+function setPatChips(){$$('#fPatterns .chip').forEach(b=>b.classList.toggle('on',(b.dataset.p||null)===C.pat))}
+function doEdge(count){Net.send({t:'edge',cool:+$('#cCool').value,count});C.pat=null;setSlider(0);setPatChips();$('#cEdge').classList.remove('flash')}
+
+function cApplyLimits(){
+  if(!C.limits)return;const m=C.limits.max;
+  $('#cCap').textContent=m;$('#fSlider').max=m;if(C.base>m)setSlider(m);
+  $$('#cCool option').forEach(o=>o.disabled=+o.value<C.limits.minCool);
+  if(+$('#cCool').value<C.limits.minCool){const o=$$('#cCool option').find(o=>!o.disabled);if(o)$('#cCool').value=o.value}
+  buildPresets();
+  $('#wheelSpin').disabled=!C.limits.allowRandom;
+  $('#wheelResult').textContent=C.limits.allowRandom?'':'她未開放命運輪盤';
+}
+function buildPresets(){
+  const el=$('#fPresets');el.innerHTML='';
+  [0,.25,.5,.75,1].forEach(p=>{const v=p?Math.max(MIN_BPM,Math.round(cap()*p/5)*5):0;const b=document.createElement('button');b.textContent=v?v:'停';b.style.padding='6px 2px';b.onclick=()=>{cancelGames();setSlider(v);sendDrive()};el.append(b)});
+}
+function cSignal(s){
+  const log=$('#cLog');
+  if(C.chime&&['near','stop','lost','timeup'].includes(s))Metro.chime();
+  switch(s){
+    case'near':
+      addLog(log,'她：快到了！','warn');flashBanner('她快到了！','warn');$('#cEdge').classList.add('flash');
+      if(CH.on&&CH.phase==='ramp')chEdge();
+      else if(EN.on)enDone(false);
+      else if($('#cAutoEdge').checked)doEdge();
+      break;
+    case'more':addLog(log,'她：還想要','me');break;
+    case'slow':addLog(log,'她：慢一點（已自動放慢 30 秒）','warn');break;
+    case'lost':addLog(log,'她：沒忍住','warn');if(CH.on){cancelGames(true);$('#chStatus').textContent=`第 ${CH.round} 輪沒忍住，挑戰結束`}if(EN.on)enDone(false);break;
+    case'stop':addLog(log,'她按下了停止','warn');cancelGames();C.pat=null;setSlider(0);setPatChips();break;
+    case'resume':addLog(log,'她已解除停止','sys');break;
+    case'timeup':addLog(log,'已達她設定的時間上限，節拍已停止','warn');cancelGames();break;
+  }
+}
+function flashBanner(text,cls){const b=$('#cBanner');b.innerHTML=`<div class="banner ${cls} flash">${esc(text)}</div>`;clearTimeout(flashBanner.tm);flashBanner.tm=setTimeout(()=>{if(!(C.st&&(C.st.locked||C.st.timeUp)))b.innerHTML=''},5000)}
+function cRender(){
+  const st=C.st,alive=Net.alive();
+  $('#cDot').className='dot '+(alive?'ok':(Net.peer&&Net.peer.open?'wait':''));
+  $('#cConnTxt').textContent=alive?'已連線':(Net.peer&&Net.peer.open?'尋找她的房間…':'連線伺服器中…');
+  if(alive&&!C.wasAlive){addLog($('#cLog'),'已連上她的房間','sys');Net.send({t:'hello'})}
+  if(!alive&&C.wasAlive){addLog($('#cLog'),'連線中斷，她的節拍已自動停止；重新連線中…','warn');cancelGames(true);C.pat=null;setSlider(0);setPatChips()}
+  C.wasAlive=alive;
+  if(!st)return;
+  $('#cOut').textContent=alive?st.bpm:0;
+  $('#cReason').textContent=!alive?'未連線':(st.reason||(st.bpm>0?'節拍進行中':'待命'));
+  $('#cAudio').textContent='她的聲音：'+({on:'已開啟',off:'未開啟（請她點一下畫面）',none:'無聲・只看畫面'}[st.audio]||'--');
+  $('#cPat').textContent='節奏：'+(st.boost?'最快':(PAT_NAMES[st.pat]||'固定'));
+  $('#csEdges').textContent=st.edges;$('#csNear').textContent=st.near;$('#csLost').textContent=st.lost;
+  $('#cTimer').textContent=fmt(st.elapsed);
+  $('#csLeft').textContent=C.limits?fmt(C.limits.minutes*60000-st.elapsed):'--';
+  $('#cControls').classList.toggle('locked-mask',!!(st.locked||st.timeUp||st.ended)||!alive);
+  if(st.locked)$('#cBanner').innerHTML='<div class="banner danger">她按下了停止。在她解除之前，所有控制都無效。</div>';
+  else if(st.timeUp)$('#cBanner').innerHTML='<div class="banner danger">已達她設定的時間上限，本局已停止。</div>';
+  else if(C.lockedShown)$('#cBanner').innerHTML='';
+  C.lockedShown=!!(st.locked||st.timeUp);
+  $('#cEdge').textContent=st.cool>0?`冷卻中 ${st.cool} 秒`:'寸止！';
+}
+function cSample(){
+  const st=C.st;if(!st||!Net.alive())return;
+  C.hist.push({v:st.bpm,e:st.edges>C.lastEdges,n:st.near>C.lastNear});C.lastEdges=st.edges;C.lastNear=st.near;
+  if(C.hist.length>180)C.hist.shift();drawChart();
+}
+function drawChart(){
+  const cv=$('#cChart'),dpr=window.devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;if(!w)return;
+  if(cv.width!==Math.round(w*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
+  const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);
+  const TOP=240,N=180,y=v=>h-3-(h-6)*v/TOP,x=i=>w-(C.hist.length-1-i)*(w/(N-1));
+  g.strokeStyle='#3a2741';g.lineWidth=1;for(let i=0;i<=4;i++){g.beginPath();g.moveTo(0,y(i*60));g.lineTo(w,y(i*60));g.stroke()}
+  C.hist.forEach((p,i)=>{if(p.e){g.fillStyle='rgba(255,138,61,.8)';g.fillRect(x(i)-1,0,2,h)}if(p.n){g.fillStyle='rgba(255,210,63,.9)';g.beginPath();g.arc(x(i),6,3,0,7);g.fill()}});
+  if(C.limits){g.strokeStyle='rgba(255,210,63,.55)';g.setLineDash([4,4]);g.beginPath();g.moveTo(0,y(C.limits.max));g.lineTo(w,y(C.limits.max));g.stroke();g.setLineDash([])}
+  g.strokeStyle='#ff4f9a';g.lineWidth=2;g.beginPath();C.hist.forEach((p,i)=>i?g.lineTo(x(i),y(p.v)):g.moveTo(x(i),y(p.v)));g.stroke();
+}
+/* ---- 寸止挑戰 ---- */
+function chStart(){cancelGames(true);CH.on=true;CH.round=0;CH.N=+$('#chRounds').value;CH.ramp=+$('#chRamp').value;C.pat=null;setPatChips();chNext()}
+function chNext(){
+  if(!CH.on)return;
+  if(!Net.alive()){CH.timer=setTimeout(chNext,2000);return}
+  if(C.st&&(C.st.locked||C.st.timeUp)){cancelGames();return}
+  CH.round++;
+  if(CH.round>CH.N){chFinish();return}
+  const f=CH.N>1?0.65+0.35*(CH.round-1)/(CH.N-1):1,b=Math.max(MIN_BPM,Math.round(cap()*f));
+  CH.phase='ramp';
+  Net.send({t:'pattern',name:'ramp',base:b,speed:1,rampSec:CH.ramp});
+  Net.send({t:'info',text:`寸止挑戰　第 ${CH.round} / ${CH.N} 輪`});
+  $('#chStatus').textContent=`第 ${CH.round} / ${CH.N} 輪：加速中（本輪最快 ${b} BPM）`;
+}
+function chEdge(){
+  if(!CH.on||CH.phase!=='ramp')return;
+  CH.phase='cool';const cool=Math.max(+$('#cCool').value,C.limits?C.limits.minCool:0);
+  doEdge();$('#chStatus').textContent=`第 ${CH.round} 輪寸止成功，冷卻 ${cool} 秒`;
+  CH.timer=setTimeout(chNext,cool*1000+2000);
+}
+function chFinish(){
+  CH.on=false;CH.phase='done';
+  Net.send({t:'info',text:`挑戰完成：${CH.N} 輪全部撐過，等待他的決定`});
+  $('#chStatus').textContent='挑戰完成！請在下方「結局決定」選擇。';
+}
+/* ---- 忍耐挑戰 ---- */
+function enStart(){
+  cancelGames(true);C.pat=null;setPatChips();
+  const sec=+$('#enSec').value,pat=$('#enPat').value,b=Math.max(MIN_BPM,Math.round(cap()*(+$('#enStr').value)/100));
+  EN.on=true;EN.until=now()+sec*1000;
+  Net.send({t:'pattern',name:pat,base:b,speed:1,dur:sec});
+  Net.send({t:'info',text:`忍耐挑戰：撐過 ${sec} 秒（按「快到了」即算失敗）`});
+  EN.timer=setTimeout(()=>enDone(true),sec*1000);
+  const tick=()=>{if(!EN.on)return;$('#enStatus').textContent=`進行中…剩 ${Math.ceil((EN.until-now())/1000)} 秒`;setTimeout(tick,500)};tick();
+}
+function enDone(ok){
+  if(!EN.on)return;EN.on=false;clearTimeout(EN.timer);
+  if(ok){Net.send({t:'info',text:'忍耐成功！'});$('#enStatus').textContent='成功！她撐過去了'}
+  else{doEdge();Net.send({t:'info',text:'忍耐失敗'});$('#enStatus').textContent='失敗：她喊了快到了'}
+}
+/* ---- 命運輪盤 ---- */
+let wheelRot=0,spinning=false;
+function drawWheel(){
+  const cv=$('#wheel'),g=cv.getContext('2d'),R=cv.width/2,n=WHEEL.length,seg=2*Math.PI/n;
+  g.clearRect(0,0,cv.width,cv.height);g.save();g.translate(R,R);g.rotate(wheelRot);
+  WHEEL.forEach((e,i)=>{
+    g.beginPath();g.moveTo(0,0);g.arc(0,0,R-4,i*seg,(i+1)*seg);g.closePath();
+    g.fillStyle=['#c2185b','#7b3fe4','#ff4f9a','#4a1d9c','#e0457b','#5a1d6b'][i%6];g.fill();g.strokeStyle='#120a14';g.lineWidth=4;g.stroke();
+    g.save();g.rotate((i+.5)*seg);g.textAlign='right';g.fillStyle='#fff';g.font='bold 30px -apple-system,"PingFang TC",sans-serif';g.fillText(e.label,R-24,10);g.restore();
+  });
+  g.beginPath();g.arc(0,0,40,0,7);g.fillStyle='#120a14';g.fill();g.restore();
+}
+function spinWheel(){
+  if(spinning||!C.limits||!C.limits.allowRandom)return;
+  cancelGames(true);spinning=true;$('#wheelSpin').disabled=true;
+  const n=WHEEL.length,seg=2*Math.PI/n,idx=Math.floor(Math.random()*n);
+  const target=-Math.PI/2-(idx+.5)*seg,cur=wheelRot;let fin=target;while(fin<cur+10*Math.PI)fin+=2*Math.PI;
+  const t0=now(),D=3600;Net.send({t:'info',text:'命運輪盤轉動中…'});
+  const step=()=>{const p=Math.min(1,(now()-t0)/D),e=1-Math.pow(1-p,3);wheelRot=cur+(fin-cur)*e;drawWheel();if(p<1)requestAnimationFrame(step);else{spinning=false;$('#wheelSpin').disabled=false;wheelRot%=2*Math.PI;applyWheel(WHEEL[idx])}};step();
+}
+function applyWheel(ev){
+  C.pat=null;setSlider(0);setPatChips();
+  let text='命運輪盤：'+ev.label;
+  if(ev.edge){Net.send({t:'edge',cool:ev.edge,count:false});text+=`（${ev.edge} 秒）`}
+  else if(ev.pat){Net.send({t:'pattern',name:ev.pat,base:Math.max(MIN_BPM,Math.round(cap()*ev.f)),speed:1,dur:ev.dur});text+=`（${ev.dur} 秒）`}
+  else if(ev.task)text+='：'+ev.task;
+  else if(ev.free)text+='：由他自由操控';
+  Net.send({t:'info',text});$('#wheelResult').textContent=text;
+}
+function cOnData(d){
+  switch(d.t){
+    case'limits':C.limits=d.limits;cApplyLimits();break;
+    case'state':C.st=d;if(d.limits&&JSON.stringify(d.limits)!==JSON.stringify(C.limits)){C.limits=d.limits;cApplyLimits()}break;
+    case'signal':cSignal(d.s);break;
+    case'msg':addLog($('#cLog'),'她：'+d.text);if(C.chime)Metro.chime();break;
+    case'summary':showSummary(d.sum);break;
+  }
+}
+function startCtrl(code){
+  code=String(code).toUpperCase().replace(/[^A-Z0-9]/g,'');
+  if(code.length!==6){$('#cJoinStatus').textContent='房間碼應為六位';return}
+  Metro.init();store.set('lastCode',code);show('cPlay');keepAwake();
+  Net.on={data:cOnData,open:()=>{},close:()=>{},err:e=>{if(e.type==='peer-unavailable')$('#cConnTxt').textContent='找不到房間，等待她開房…';else addLog($('#cLog'),'連線錯誤：'+e.type,'sys')}};
+  Net.join(code);
+  setInterval(cRender,200);setInterval(cSample,1000);
+  Metro.start(()=>($('#cListen').checked&&Net.alive()&&C.st)?C.st.bpm:0);
+  $('#cListen').onchange=()=>Metro.init();
+  const sl=$('#fSlider');
+  sl.oninput=()=>{cancelGames();C.base=+sl.value;$('#fVal').textContent=sl.value;sendDrive()};
+  const pats=[[null,'固定'],['wave','波浪'],['alt','快慢交替'],['stairs','階梯加速'],['tease','隨機變速'],['climb','加速驟停'],['gap','斷續']];
+  const pe=$('#fPatterns');pats.forEach(([k,l])=>{const b=document.createElement('button');b.className='chip';b.textContent=l;if(k)b.dataset.p=k;b.onclick=()=>{cancelGames();C.pat=k;setPatChips();Net.send(k?{t:'pattern',name:k,base:C.base,speed:C.speed}:{t:'set',v:C.base})};pe.append(b)});
+  setPatChips();
+  const sp=$('#fSpeed');sp.oninput=()=>{C.speed=+sp.value;$('#fSpdVal').textContent=C.speed+'×';if(C.pat)sendDrive()};
+  const bo=$('#fBoost');
+  const bOn=e=>{e.preventDefault();cancelGames();bo.classList.add('on');Net.send({t:'boost',v:cap()})};
+  const bOff=()=>{if(!bo.classList.contains('on'))return;bo.classList.remove('on');Net.send({t:'boost',v:0})};
+  bo.addEventListener('pointerdown',bOn);['pointerup','pointerleave','pointercancel'].forEach(ev=>bo.addEventListener(ev,bOff));
+  bo.addEventListener('contextmenu',e=>e.preventDefault());
+  $('#cEdge').onclick=()=>{if(CH.on&&CH.phase==='ramp')chEdge();else{if(EN.on){EN.on=false;clearTimeout(EN.timer);$('#enStatus').textContent='已由你寸止'}doEdge()}};
+  $$('.tab').forEach(t=>t.onclick=()=>{$$('.tab').forEach(x=>x.classList.toggle('on',x===t));$$('[data-panel]').forEach(p=>p.hidden=p.dataset.panel!==t.dataset.tab);if(t.dataset.tab==='wheel')drawWheel()});
+  $('#chStart').onclick=chStart;$('#chStop').onclick=()=>{cancelGames();Net.send({t:'zero'})};
+  $('#enStart').onclick=enStart;$('#enStop').onclick=()=>{cancelGames();Net.send({t:'zero'})};
+  $('#enStr').oninput=e=>$('#enStrVal').textContent=e.target.value+'%';
+  $('#wheelSpin').onclick=spinWheel;
+  const verdict=v=>{Net.send({t:'verdict',v});addLog($('#cLog'),'你的決定：'+{allow:'允許',deny:'不允許',more:'再一輪'}[v],'me');
+    if(v==='more'&&CH.phase==='done'){CH.on=true;CH.N++;CH.timer=setTimeout(chNext,4000)}};
+  $('#vAllow').onclick=()=>verdict('allow');$('#vDeny').onclick=()=>verdict('deny');$('#vMore').onclick=()=>verdict('more');
+  chipsInto($('#cPresets'),['乖','還不准','忍住','跟著節拍','做得很好','再一次','❤️'],t=>cMsg(t));
+  $('#cSend').onclick=()=>{const v=$('#cMsg').value.trim();if(v){cMsg(v);$('#cMsg').value=''}};
+  $('#cMsg').onkeydown=e=>{if(e.key==='Enter')$('#cSend').click()};
+  $('#cAllStop').onclick=()=>{cancelGames();C.pat=null;setSlider(0);setPatChips();Net.send({t:'zero'})};
+  buildPresets();
+  window.addEventListener('resize',drawChart);
+}
+function cMsg(t){Net.send({t:'msg',text:t});addLog($('#cLog'),'我：'+t,'me')}
+
+/* ---------------- 結算 ---------------- */
+function showSummary(s){
+  const rows=[['遊戲時間',fmt(s.dur)],['寸止次數',s.edges],['總拍數',s.beats],['喊「快到了」',s.near],['沒忍住',s.lost],['最快節拍',`${s.maxOut} BPM（上限 ${s.cap}）`],['平均每次寸止間隔',s.avgGap?fmt(s.avgGap):'--'],['結局',{allow:'允許',deny:'不允許',more:'再一輪'}[s.verdict]||'未決定']];
+  $('#sumBody').innerHTML=rows.map(r=>`<div class="sumrow"><span class="mute">${esc(r[0])}</span><b>${esc(r[1])}</b></div>`).join('');
+  $('#settings').hidden=true;$('#wOverlay').hidden=true;show('sum');
+}
+
+/* ---------------- 設定面板 ---------------- */
+fillSoundSelect($('#setSound'));
+function openSettings(){
+  const isW=Net.role==='wearer';$('#setW').hidden=!isW;$('#setChimeRow').hidden=isW;
+  $('#setSound').value=Metro.sound;$('#setVol').value=Metro.vol;$('#setVolVal').textContent=Math.round(Metro.vol*100)+'%';
+  $('#setChime').checked=C.chime;$('#endConfirm').hidden=true;
+  if(isW){$('#setMax').value=W.limits.max;$('#setMaxVal').textContent=W.limits.max;$('#setAllowRandom').checked=W.limits.allowRandom;$('#setFlash').checked=W.flash}
+  $('#settings').hidden=false;
+}
+$('#setSound').onchange=e=>{Metro.setSound(e.target.value);Metro.init().then(()=>Metro.ok()&&Metro.click(Metro.ctx.currentTime+0.02))};
+$('#setVol').oninput=e=>{Metro.setVol(+e.target.value);$('#setVolVal').textContent=Math.round(Metro.vol*100)+'%'};
+$('#setChime').onchange=e=>{C.chime=e.target.checked;store.set('chime',C.chime)};
+$('#setFlash').onchange=e=>{W.flash=e.target.checked;store.set('flash',W.flash)};
+const updLimits=()=>{W.limits.max=+$('#setMax').value;W.limits.allowRandom=$('#setAllowRandom').checked;$('#setMaxVal').textContent=W.limits.max;store.set('limits',W.limits);wSendLimits()};
+$('#setMax').addEventListener('input',updLimits);$('#setAllowRandom').addEventListener('change',updLimits);
+$('#setEnd').onclick=()=>$('#endConfirm').hidden=false;
+$('#endNo').onclick=()=>$('#endConfirm').hidden=true;
+$('#endYes').onclick=()=>{$('#settings').hidden=true;if(Net.role==='wearer')wEnd();else{Net.send({t:'end'});cancelGames(true)}};
+$('#setClose').onclick=()=>$('#settings').hidden=true;
+$('#wSetBtn').onclick=openSettings;$('#cSetBtn').onclick=openSettings;
+$('#sumAgain').onclick=()=>{if(Net.role==='wearer'){wResetGame();Net.send({t:'restart'});show('wPlay')}else if(Net.role==='ctrl'){Net.send({t:'restart'});C.hist=[];C.lastEdges=0;C.lastNear=0;show('cPlay')}};
+$('#sumHome').onclick=()=>{history.replaceState(null,'',location.pathname);location.reload()};
+
+/* ---------------- 首頁 ---------------- */
+$('#goWearer').onclick=()=>show('wSetup');
+$('#goCtrl').onclick=()=>{$('#cCode').value=$('#cCode').value||store.get('lastCode','');show('cJoin')};
+$('#wSetupBack').onclick=()=>show('home');$('#cJoinBack').onclick=()=>show('home');
+$('#cJoinBtn').onclick=()=>startCtrl($('#cCode').value);
+$('#cCode').onkeydown=e=>{if(e.key==='Enter')$('#cJoinBtn').click()};
+wSetupInit();
+const hm=location.hash.match(/^#r=?([A-Za-z0-9]{6})$/);
+if(hm){$('#cCode').value=hm[1].toUpperCase();show('cJoin')}else show('home');
+if(typeof Peer==='undefined'){document.body.insertAdjacentHTML('afterbegin','<div class="banner danger">連線元件載入失敗，請重新整理頁面。</div>')}
+})();
+</script>
+</body>
+</html>
