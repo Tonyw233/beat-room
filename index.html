@@ -104,9 +104,14 @@ canvas.chart{width:100%;height:110px;display:block;margin-top:8px}
 .sumrow b{font-size:18px}
 .pill{display:inline-block;padding:2px 8px;border-radius:999px;background:var(--card2);font-size:12px;color:var(--mute)}
 .center{text-align:center}
-.beatdots{display:flex;justify-content:center;gap:10px;margin-top:6px}
-.beatdots i{width:12px;height:12px;border-radius:50%;background:var(--line);transition:background .08s}
-.beatdots i.on{background:var(--pink)}
+canvas.meter{width:100%;height:64px;display:block;margin:8px 0 2px;border-radius:14px;background:#0d070f;border:1px solid var(--line)}
+body.compact #wPlay .stats,body.compact #wPlay .card:not(#wRoomCard),body.compact #wPlay .event{display:none}
+body.compact .orb-wrap{padding:4px 0}
+body.compact .orb{width:120px;height:120px}
+body.compact .orb b{font-size:44px}
+body.compact .sig{min-height:56px;font-size:17px}
+body.compact .sig.near{min-height:64px;font-size:20px}
+body.compact .btn-stop,body.compact .btn-hold{min-height:60px}
 @media (prefers-reduced-motion:reduce){.flash{animation:none}}
 </style>
 </head>
@@ -138,7 +143,7 @@ canvas.chart{width:100%;height:110px;display:block;margin-top:8px}
 
   <div class="card">
     <h2>遊戲規則</h2>
-    <p class="mute">你的手機會發出節拍聲，請跟著節拍。他會遠端控制節拍的快慢與節奏，並可隨時「寸止」——在你快到的時候讓節拍停下，冷卻後再繼續。你可以隨時回報「快到了」「還想要」「慢一點」。</p>
+    <p class="mute">你的手機會發出節拍聲，請跟著節拍。他會遠端控制節拍的快慢與節奏，並可隨時「寸止」——在你快要高潮的時候讓節拍停下，冷卻後再繼續。你可以隨時回報「要高潮了」「還想要」「慢一點」。</p>
     <p class="mute">你隨時可以按下紅色「停止」鍵，節拍立即停止，他無法繼續控制，直到你按住「解除」為止。</p>
   </div>
 
@@ -159,6 +164,7 @@ canvas.chart{width:100%;height:110px;display:block;margin-top:8px}
       <label class="field" style="margin:0"><span>音量 <b id="wVolVal">80%</b></span><input type="range" id="wVol" min="0.1" max="1" step="0.05" value="0.8"></label>
     </div>
     <label class="chk"><input type="checkbox" id="wFlash" checked><span>每一拍畫面閃動</span></label>
+    <label class="chk"><input type="checkbox" id="wMix" checked><span>與其他影片同時播放（建議）。開啟時需關閉 iPhone 側邊的靜音開關，否則聽不到節拍。</span></label>
     <button class="btn-sec" id="wTry">試聽（100 BPM，3 秒）</button>
     <p class="mute small" style="margin-top:8px">若聽不到聲音，請調高音量；建議戴耳機。</p>
   </div>
@@ -174,7 +180,7 @@ canvas.chart{width:100%;height:110px;display:block;margin-top:8px}
   <div class="topbar">
     <span><i class="dot" id="wDot"></i><span id="wConnTxt">等待他加入</span></span>
     <span id="wTimer">00:00</span>
-    <button id="wSetBtn">⚙︎ 設定</button>
+    <span style="display:flex;gap:6px"><button id="wVidBtn">影片</button><button id="wCompactBtn">精簡</button><button id="wSetBtn">設定</button></span>
   </div>
 
   <div class="card center" id="wRoomCard">
@@ -187,7 +193,7 @@ canvas.chart{width:100%;height:110px;display:block;margin-top:8px}
   <div id="wBanner"></div>
 
   <div class="orb-wrap"><div class="orb off" id="wOrb"><b id="wOut">0</b><span id="wOrbSub">BPM</span></div></div>
-  <div class="beatdots" id="wDots"><i></i><i></i><i></i><i></i></div>
+  <canvas class="meter" id="wMeter"></canvas>
   <div class="reason" id="wReason"></div>
   <div class="event" id="wEvent"></div>
 
@@ -199,7 +205,7 @@ canvas.chart{width:100%;height:110px;display:block;margin-top:8px}
   </div>
 
   <div style="margin-top:14px">
-    <button class="sig near" id="sNear">快到了！</button>
+    <button class="sig near" id="sNear">要高潮了！</button>
     <div class="grid3" style="margin-top:8px">
       <button class="sig more" id="sMore">還想要</button>
       <button class="sig slow" id="sSlow">慢一點</button>
@@ -248,7 +254,7 @@ canvas.chart{width:100%;height:110px;display:block;margin-top:8px}
     <canvas class="chart" id="cChart"></canvas>
     <div class="stats" style="margin-top:10px">
       <div class="stat"><b id="csEdges">0</b><span>寸止</span></div>
-      <div class="stat"><b id="csNear">0</b><span>快到了</span></div>
+      <div class="stat"><b id="csNear">0</b><span>要高潮了</span></div>
       <div class="stat"><b id="csLost">0</b><span>沒忍住</span></div>
       <div class="stat"><b id="csLeft">--</b><span>剩餘時間</span></div>
     </div>
@@ -261,7 +267,7 @@ canvas.chart{width:100%;height:110px;display:block;margin-top:8px}
       <div class="grid2" style="margin-top:10px">
         <label class="field" style="margin:0"><span>冷卻時間</span>
           <select id="cCool"><option value="5">5 秒</option><option value="10">10 秒</option><option value="20" selected>20 秒</option><option value="30">30 秒</option><option value="45">45 秒</option><option value="60">60 秒</option><option value="90">90 秒</option></select></label>
-        <label class="chk" style="margin:22px 0 0"><input type="checkbox" id="cAutoEdge"><span>她喊「快到了」時自動寸止</span></label>
+        <label class="chk" style="margin:22px 0 0"><input type="checkbox" id="cAutoEdge"><span>她喊「要高潮了」時自動寸止</span></label>
       </div>
     </div>
 
@@ -283,7 +289,7 @@ canvas.chart{width:100%;height:110px;display:block;margin-top:8px}
 
     <div class="card" data-panel="chal" hidden>
       <h2>寸止挑戰</h2>
-      <p class="mute">每一輪節拍從慢逐漸加快；她喊「快到了」就立即寸止，冷卻後進入下一輪，每輪最快節拍逐步提高。全部撐過後，由你決定結局。</p>
+      <p class="mute">每一輪節拍從慢逐漸加快；她喊「要高潮了」就立即寸止，冷卻後進入下一輪，每輪最快節拍逐步提高。全部撐過後，由你決定結局。</p>
       <div class="grid2">
         <label class="field"><span>輪數</span><select id="chRounds"><option>3</option><option selected>5</option><option>7</option><option>10</option></select></label>
         <label class="field"><span>加速到頂的時間</span><select id="chRamp"><option value="30">30 秒</option><option value="60" selected>60 秒</option><option value="90">90 秒</option><option value="120">120 秒</option></select></label>
@@ -301,7 +307,7 @@ canvas.chart{width:100%;height:110px;display:block;margin-top:8px}
 
     <div class="card" data-panel="endure" hidden>
       <h2>忍耐挑戰</h2>
-      <p class="mute">她必須跟著節拍撐過指定秒數；中途按「快到了」即算失敗，並立即寸止。</p>
+      <p class="mute">她必須跟著節拍撐過指定秒數；中途按「要高潮了」即算失敗，並立即寸止。</p>
       <div class="grid2">
         <label class="field"><span>秒數</span><select id="enSec"><option>30</option><option selected>60</option><option>90</option><option>120</option><option>180</option></select></label>
         <label class="field"><span>節奏</span><select id="enPat"><option value="const">固定</option><option value="wave">波浪</option><option value="alt">快慢交替</option><option value="stairs" selected>階梯加速</option><option value="tease">隨機變速</option><option value="gap">斷續</option></select></label>
@@ -353,6 +359,7 @@ canvas.chart{width:100%;height:110px;display:block;margin-top:8px}
         <label class="field" style="margin:0"><span>音色</span><select id="setSound"></select></label>
         <label class="field" style="margin:0"><span>音量 <b id="setVolVal">80%</b></span><input type="range" id="setVol" min="0.1" max="1" step="0.05" value="0.8"></label>
       </div>
+      <label class="chk"><input type="checkbox" id="setMix"><span>與其他影片同時播放（需關閉靜音開關）</span></label>
       <label class="chk" id="setChimeRow" hidden><input type="checkbox" id="setChime"><span>她回報時播放提示音</span></label>
     </div>
     <div class="card">
@@ -361,6 +368,24 @@ canvas.chart{width:100%;height:110px;display:block;margin-top:8px}
         <p class="center">確定要結束本局嗎？</p>
         <div class="grid2"><button id="endYes" style="background:var(--red);border:none">結束</button><button id="endNo">取消</button></div>
       </div>
+    </div>
+  </div>
+</div>
+
+<div class="sheet" id="vidSheet" hidden>
+  <div class="inner">
+    <div class="card">
+      <div class="topbar"><h2 style="margin:0;color:var(--txt)">邊看影片邊玩</h2><button id="vidClose">完成</button></div>
+      <p class="mute">影片用 iPhone 的「子母畫面」浮在上面，這一頁留在下面繼續播放節拍：</p>
+      <ol class="mute">
+        <li>在下面輸入影片網址，按「在新分頁開啟」（或自己開新分頁找影片）。</li>
+        <li>播放影片，點影片播放器上的「子母畫面」按鈕（兩個重疊方框的圖示）；或先全螢幕，再從螢幕底部往上滑。</li>
+        <li>影片縮成小窗後，切回這個分頁。小窗可以拖到角落、捏合縮放。</li>
+        <li>建議開啟「精簡」畫面，讓節拍條和按鈕不被小窗擋住。</li>
+      </ol>
+      <p class="mute small">提醒：請把這一頁留在前景。若切到其他分頁或 App，iPhone 會暫停這一頁，節拍會停止，他那邊也會顯示斷線。</p>
+      <label class="field"><span>影片網址</span><input type="text" id="vidUrl" placeholder="https://…" inputmode="url" autocomplete="off"></label>
+      <button class="btn-main" id="vidOpen">在新分頁開啟</button>
     </div>
   </div>
 </div>
@@ -384,10 +409,10 @@ const SOUNDS={wood:'木魚',click:'清脆滴答',beep:'電子嗶',drum:'低音�
 
 /* ---------------- 節拍器（Web Audio 精準排程） ---------------- */
 const Metro={
-  ctx:null,master:null,noise:null,vol:store.get('vol',0.8),sound:store.get('sound','wood'),
+  ctx:null,master:null,noise:null,vol:store.get('vol',0.8),sound:store.get('sound','wood'),mix:store.get('mix',true),
   bpmFn:()=>0,next:0,last:0,timer:null,beats:0,onBeat:null,
   async init(){
-    try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+    try{if(navigator.audioSession)navigator.audioSession.type=this.mix?'ambient':'playback'}catch(e){}
     if(!this.ctx){
       const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return false;
       this.ctx=new AC();this.master=this.ctx.createGain();this.master.gain.value=this.vol;this.master.connect(this.ctx.destination);
@@ -408,7 +433,7 @@ const Metro={
     if(!this.next)this.next=ct+0.05;
     this.next=Math.max(ct+0.01,Math.min(this.next,(this.last||0)+60/bpm));
     while(this.next<ct+0.12){
-      const at=this.next;this.click(at);this.last=at;
+      const at=this.next;this.click(at);this.last=at;this.onSched&&this.onSched(Date.now()+(at-ct)*1000);
       setTimeout(()=>{this.beats++;this.onBeat&&this.onBeat(bpm)},Math.max(0,(at-ct)*1000));
       bpm=this.bpmFn();if(!bpm){this.next=0;return}
       this.next=at+60/bpm;
@@ -534,7 +559,7 @@ const W={
   limits:{max:180,minutes:30,minCool:10,allowRandom:true},flash:store.get('flash',true),
   base:0,pattern:null,boostV:0,boostAt:0,coolUntil:0,locked:false,slowUntil:0,
   out:0,reason:'',start:0,edges:0,edgeTimes:[],near:0,lastNear:0,lost:0,maxOut:0,beats0:0,timeUp:false,ended:false,
-  wasAlive:false,verdict:'',lastTick:0,dot:0,
+  wasAlive:false,verdict:'',lastTick:0,sched:[],hitAt:0,
 };
 function wResetGame(){Object.assign(W,{base:0,pattern:null,boostV:0,coolUntil:0,locked:false,slowUntil:0,start:Net.alive()?now():0,edges:0,edgeTimes:[],near:0,lastNear:0,lost:0,maxOut:0,beats0:Metro.beats,timeUp:false,ended:false,verdict:''});$('#wEvent').textContent='';$('#wStop').hidden=false;$('#wResume').hidden=true}
 function wSendLimits(){Net.send({t:'limits',limits:W.limits})}
@@ -564,11 +589,39 @@ function wTick(){
   W.out=v;W.reason=reason;if(v>W.maxOut)W.maxOut=v;
 }
 function wOnBeat(bpm){
-  const dots=$$('#wDots i');W.dot=(W.dot+1)%dots.length;dots.forEach((d,i)=>d.classList.toggle('on',i===W.dot));
+  W.hitAt=Date.now();
   if(!W.flash)return;
   const dur=Math.max(90,Math.min(260,60000/bpm*0.6));
   $('#wOrb').animate([{transform:'scale(1.12)'},{transform:'scale(1)'}],{duration:dur,easing:'ease-out'});
   document.body.classList.add('flashing');setTimeout(()=>document.body.classList.remove('flashing'),Math.min(120,dur/2));
+}
+function patValPure(p,t){return p.name==='tease'?(p.cur||0):patVal(p,t)}
+function wPredict(t){
+  if(W.ended||W.locked||W.timeUp||!Net.alive()||t<W.coolUntil)return 0;
+  let v=W.pattern?((W.pattern.until&&t>W.pattern.until)?0:patValPure(W.pattern,t)):W.base;
+  if(W.boostV)v=Math.max(v,W.boostV);
+  if(t<W.slowUntil)v*=0.6;
+  v=Math.round(clamp(v,0,W.limits.max));if(v>0&&v<MIN_BPM)v=MIN_BPM;return v;
+}
+const METER_SPAN=2400;
+function drawMeter(){
+  requestAnimationFrame(drawMeter);
+  const cv=$('#wMeter');if(!cv||cv.offsetParent===null)return;
+  const dpr=window.devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;if(!w)return;
+  if(cv.width!==Math.round(w*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
+  const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);
+  const t=Date.now(),X0=Math.round(w*0.18),pxms=(w-X0-12)/METER_SPAN,cy=h/2;
+  W.sched=W.sched.filter(b=>b>t-600);
+  const beats=W.sched.slice();
+  let tt=W.sched.length?W.sched[W.sched.length-1]:t;if(tt<t-1000)tt=t;
+  for(let i=0;i<120&&tt<t+METER_SPAN;i++){const b=wPredict(tt);if(!b){tt+=150;continue}tt+=60000/b;if(tt>t&&tt<t+METER_SPAN)beats.push(tt)}
+  g.strokeStyle='#3a2741';g.lineWidth=2;g.beginPath();g.moveTo(8,cy);g.lineTo(w-8,cy);g.stroke();
+  const hit=t-(W.hitAt||0)<120;
+  g.beginPath();g.arc(X0,cy,hit?20:16,0,7);g.fillStyle=hit?'rgba(255,79,154,.55)':'rgba(255,79,154,.12)';g.fill();
+  g.lineWidth=3;g.strokeStyle='#ff4f9a';g.stroke();
+  beats.forEach(b=>{const x=X0+(b-t)*pxms;if(x<-10||x>w+10)return;const past=b<t;const near=Math.max(0,1-Math.abs(b-t)/400);
+    g.beginPath();g.arc(x,cy,8+near*5,0,7);g.fillStyle=past?'rgba(255,214,234,'+Math.max(0,1-(t-b)/600)+')':'#ffd6ea';g.fill()});
+  if(!beats.length){g.fillStyle='#a991ae';g.font='14px -apple-system,"PingFang TC",sans-serif';g.textAlign='center';g.fillText(W.reason||'等待節拍',w/2+X0/2,cy+5)}
 }
 function wRender(){
   const t=now(),orb=$('#wOrb'),v=W.out;
@@ -607,7 +660,7 @@ function wSignal(s){
   if(s==='stop'){W.locked=true;wClearDrive();$('#wStop').hidden=true;$('#wResume').hidden=false}
   if(s==='resume'){W.locked=false;wClearDrive();$('#wStop').hidden=false;$('#wResume').hidden=true}
   Net.send({t:'signal',s});
-  const label={near:'快到了！',more:'還想要',slow:'慢一點（自動放慢 30 秒）',lost:'沒忍住',stop:'按下停止',resume:'解除停止'}[s];
+  const label={near:'要高潮了！',more:'還想要',slow:'慢一點（自動放慢 30 秒）',lost:'沒忍住',stop:'按下停止',resume:'解除停止'}[s];
   addLog($('#wLog'),'我：'+label,'me');
 }
 function wSummary(){
@@ -647,6 +700,7 @@ function wSetupInit(){
   $('#wVol').value=Metro.vol;$('#wVolVal').textContent=Math.round(Metro.vol*100)+'%';
   $('#wVol').oninput=e=>{Metro.setVol(+e.target.value);$('#wVolVal').textContent=Math.round(Metro.vol*100)+'%'};
   $('#wFlash').checked=W.flash;$('#wFlash').onchange=e=>{W.flash=e.target.checked;store.set('flash',W.flash)};
+  $('#wMix').checked=Metro.mix;$('#wMix').onchange=e=>{Metro.mix=e.target.checked;store.set('mix',Metro.mix)};
   $('#wTry').onclick=async()=>{await Metro.init();const end=now()+3000;Metro.start(()=>now()<end?100:0)};
   $('#wConsent').onchange=e=>$('#wCreate').disabled=!e.target.checked;
   $('#wCreate').onclick=async()=>{
@@ -659,7 +713,7 @@ function wSetupInit(){
 }
 function startWearer(){
   show('wPlay');keepAwake();
-  Metro.onBeat=wOnBeat;Metro.start(()=>W.out);
+  Metro.onBeat=wOnBeat;Metro.onSched=at=>{W.sched.push(at)};Metro.start(()=>W.out);requestAnimationFrame(drawMeter);
   Net.on={data:wOnData,open:()=>wSendLimits(),close:()=>{},err:e=>addLog($('#wLog'),'連線錯誤：'+e.type,'sys')};
   Net.host(genCode(),code=>{$('#wCode').textContent=code});
   setInterval(wTick,100);setInterval(wRender,200);setInterval(wState,500);
@@ -675,6 +729,12 @@ function startWearer(){
     try{await navigator.clipboard.writeText(text+'\n'+url);$('#wShareNote').textContent='已複製邀請連結，貼給他即可。'}catch(e){$('#wShareNote').textContent='請把這個網址傳給他：'+url}
   };
   $('#wOvClose').onclick=()=>$('#wOverlay').hidden=true;
+  $('#wVidBtn').onclick=()=>{$('#vidUrl').value=store.get('vidUrl','');$('#vidSheet').hidden=false};
+  $('#vidClose').onclick=()=>$('#vidSheet').hidden=true;
+  $('#vidOpen').onclick=()=>{let u=$('#vidUrl').value.trim();if(!u)return;if(!/^https?:\/\//i.test(u))u='https://'+u;store.set('vidUrl',u);if(!document.body.classList.contains('compact'))setCompact(true);window.open(u,'_blank');$('#vidSheet').hidden=true};
+  const setCompact=on=>{document.body.classList.toggle('compact',on);$('#wCompactBtn').textContent=on?'完整':'精簡';store.set('compact',on)};
+  $('#wCompactBtn').onclick=()=>setCompact(!document.body.classList.contains('compact'));
+  setCompact(store.get('compact',false));
 }
 function wMsg(t){Net.send({t:'msg',text:t});addLog($('#wLog'),'我：'+t,'me')}
 
@@ -728,7 +788,7 @@ function cSignal(s){
   if(C.chime&&['near','stop','lost','timeup'].includes(s))Metro.chime();
   switch(s){
     case'near':
-      addLog(log,'她：快到了！','warn');flashBanner('她快到了！','warn');$('#cEdge').classList.add('flash');
+      addLog(log,'她：要高潮了！','warn');flashBanner('她要高潮了！','warn');$('#cEdge').classList.add('flash');
       if(CH.on&&CH.phase==='ramp')chEdge();
       else if(EN.on)enDone(false);
       else if($('#cAutoEdge').checked)doEdge();
@@ -810,14 +870,14 @@ function enStart(){
   const sec=+$('#enSec').value,pat=$('#enPat').value,b=Math.max(MIN_BPM,Math.round(cap()*(+$('#enStr').value)/100));
   EN.on=true;EN.until=now()+sec*1000;
   Net.send({t:'pattern',name:pat,base:b,speed:1,dur:sec});
-  Net.send({t:'info',text:`忍耐挑戰：撐過 ${sec} 秒（按「快到了」即算失敗）`});
+  Net.send({t:'info',text:`忍耐挑戰：撐過 ${sec} 秒（按「要高潮了」即算失敗）`});
   EN.timer=setTimeout(()=>enDone(true),sec*1000);
   const tick=()=>{if(!EN.on)return;$('#enStatus').textContent=`進行中…剩 ${Math.ceil((EN.until-now())/1000)} 秒`;setTimeout(tick,500)};tick();
 }
 function enDone(ok){
   if(!EN.on)return;EN.on=false;clearTimeout(EN.timer);
   if(ok){Net.send({t:'info',text:'忍耐成功！'});$('#enStatus').textContent='成功！她撐過去了'}
-  else{doEdge();Net.send({t:'info',text:'忍耐失敗'});$('#enStatus').textContent='失敗：她喊了快到了'}
+  else{doEdge();Net.send({t:'info',text:'忍耐失敗'});$('#enStatus').textContent='失敗：她喊了要高潮了'}
 }
 /* ---- 命運輪盤 ---- */
 let wheelRot=0,spinning=false;
@@ -897,7 +957,7 @@ function cMsg(t){Net.send({t:'msg',text:t});addLog($('#cLog'),'我：'+t,'me')}
 
 /* ---------------- 結算 ---------------- */
 function showSummary(s){
-  const rows=[['遊戲時間',fmt(s.dur)],['寸止次數',s.edges],['總拍數',s.beats],['喊「快到了」',s.near],['沒忍住',s.lost],['最快節拍',`${s.maxOut} BPM（上限 ${s.cap}）`],['平均每次寸止間隔',s.avgGap?fmt(s.avgGap):'--'],['結局',{allow:'允許',deny:'不允許',more:'再一輪'}[s.verdict]||'未決定']];
+  const rows=[['遊戲時間',fmt(s.dur)],['寸止次數',s.edges],['總拍數',s.beats],['喊「要高潮了」',s.near],['沒忍住',s.lost],['最快節拍',`${s.maxOut} BPM（上限 ${s.cap}）`],['平均每次寸止間隔',s.avgGap?fmt(s.avgGap):'--'],['結局',{allow:'允許',deny:'不允許',more:'再一輪'}[s.verdict]||'未決定']];
   $('#sumBody').innerHTML=rows.map(r=>`<div class="sumrow"><span class="mute">${esc(r[0])}</span><b>${esc(r[1])}</b></div>`).join('');
   $('#settings').hidden=true;$('#wOverlay').hidden=true;show('sum');
 }
@@ -907,13 +967,14 @@ fillSoundSelect($('#setSound'));
 function openSettings(){
   const isW=Net.role==='wearer';$('#setW').hidden=!isW;$('#setChimeRow').hidden=isW;
   $('#setSound').value=Metro.sound;$('#setVol').value=Metro.vol;$('#setVolVal').textContent=Math.round(Metro.vol*100)+'%';
-  $('#setChime').checked=C.chime;$('#endConfirm').hidden=true;
+  $('#setChime').checked=C.chime;$('#setMix').checked=Metro.mix;$('#endConfirm').hidden=true;
   if(isW){$('#setMax').value=W.limits.max;$('#setMaxVal').textContent=W.limits.max;$('#setAllowRandom').checked=W.limits.allowRandom;$('#setFlash').checked=W.flash}
   $('#settings').hidden=false;
 }
 $('#setSound').onchange=e=>{Metro.setSound(e.target.value);Metro.init().then(()=>Metro.ok()&&Metro.click(Metro.ctx.currentTime+0.02))};
 $('#setVol').oninput=e=>{Metro.setVol(+e.target.value);$('#setVolVal').textContent=Math.round(Metro.vol*100)+'%'};
 $('#setChime').onchange=e=>{C.chime=e.target.checked;store.set('chime',C.chime)};
+$('#setMix').onchange=e=>{Metro.mix=e.target.checked;store.set('mix',Metro.mix);try{if(navigator.audioSession)navigator.audioSession.type=Metro.mix?'ambient':'playback'}catch(err){}};
 $('#setFlash').onchange=e=>{W.flash=e.target.checked;store.set('flash',W.flash)};
 const updLimits=()=>{W.limits.max=+$('#setMax').value;W.limits.allowRandom=$('#setAllowRandom').checked;$('#setMaxVal').textContent=W.limits.max;store.set('limits',W.limits);wSendLimits()};
 $('#setMax').addEventListener('input',updLimits);$('#setAllowRandom').addEventListener('change',updLimits);
