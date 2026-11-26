@@ -112,6 +112,16 @@ body.compact .orb b{font-size:44px}
 body.compact .sig{min-height:56px;font-size:17px}
 body.compact .sig.near{min-height:64px;font-size:20px}
 body.compact .btn-stop,body.compact .btn-hold{min-height:60px}
+#danmaku{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top) + 58px);height:176px;pointer-events:none;overflow:hidden;z-index:30}
+.dm{position:absolute;left:0;white-space:nowrap;font-size:22px;font-weight:800;color:#fff;padding:5px 14px;border-radius:999px;text-shadow:0 1px 4px rgba(0,0,0,.9);will-change:transform;animation:dmfly var(--dur,8s) linear forwards}
+.dm.him{background:rgba(194,24,91,.72);box-shadow:0 4px 18px rgba(0,0,0,.45)}
+.dm.sys{background:rgba(60,40,10,.7);color:var(--yellow);font-size:18px}
+.dm.me{background:rgba(255,255,255,.14);font-size:16px;font-weight:600}
+@keyframes dmfly{from{transform:translateX(100vw)}to{transform:translateX(-100%)}}
+#wQuick{display:none;gap:8px;overflow-x:auto;padding:10px 0 2px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+#wQuick::-webkit-scrollbar{display:none}
+#wQuick .chip{flex:none}
+body.compact #wQuick{display:flex}
 @media (prefers-reduced-motion:reduce){.flash{animation:none}}
 </style>
 </head>
@@ -219,6 +229,8 @@ body.compact .btn-stop,body.compact .btn-hold{min-height:60px}
     <div class="chips" id="wPresets"></div>
     <div class="row" style="margin-top:8px"><input type="text" id="wMsg" placeholder="傳訊息給他…" enterkeyhint="send"><button id="wSend" style="flex:none">傳送</button></div>
   </div>
+
+  <div id="wQuick"></div>
 
   <div class="stopbar">
     <button class="btn-stop" id="wStop">停止</button>
@@ -354,6 +366,7 @@ body.compact .btn-stop,body.compact .btn-hold{min-height:60px}
         <label class="field"><span>節拍上限<b><span id="setMaxVal">180</span> BPM</b></span><input type="range" id="setMax" min="60" max="240" step="10" value="180"></label>
         <label class="chk"><input type="checkbox" id="setAllowRandom"><span>允許命運輪盤</span></label>
         <label class="chk"><input type="checkbox" id="setFlash"><span>每一拍畫面閃動</span></label>
+        <label class="chk"><input type="checkbox" id="setDm"><span>以彈幕顯示他的訊息</span></label>
       </div>
       <div class="grid2">
         <label class="field" style="margin:0"><span>音色</span><select id="setSound"></select></label>
@@ -371,6 +384,8 @@ body.compact .btn-stop,body.compact .btn-hold{min-height:60px}
     </div>
   </div>
 </div>
+
+<div id="danmaku" aria-live="polite"></div>
 
 <div class="sheet" id="vidSheet" hidden>
   <div class="inner">
@@ -460,7 +475,7 @@ async function keepAwake(){try{if('wakeLock' in navigator&&!wakeLock){wakeLock=a
 /* ---------------- 連線（經 MQTT 伺服器轉送，雙伺服器備援，房間碼加密） ---------------- */
 const BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
 const Net={
-  role:'',code:'',me:'',other:'',lastRx:0,on:{},clients:[],key:null,pubTopic:'',seq:0,maxSeq:new Map(),chain:Promise.resolve(),
+  role:'',code:'',me:'',other:'',lastRx:0,on:{},clients:[],key:null,pubTopic:'',seq:0,maxSeq:new Map(),seen:new Set(),chain:Promise.resolve(),
   ready(){return this.clients.some(c=>c.connected)},
   alive(){return !!this.other&&now()-this.lastRx<5000},
   async setup(code){
@@ -487,9 +502,9 @@ const Net={
       m=JSON.parse(new TextDecoder().decode(pt));
     }catch(e){return}
     if(!m||typeof m.f!=='string'||!m.d||typeof m.n!=='number')return;
-    if((this.maxSeq.get(m.f)||0)>=m.n)return;
-    this.maxSeq.set(m.f,m.n);if(this.maxSeq.size>50)this.maxSeq.delete(this.maxSeq.keys().next().value);
+    const id=m.f+':'+m.n;if(this.seen.has(id))return;this.seen.add(id);if(this.seen.size>600)this.seen.delete(this.seen.values().next().value);
     const d=m.d;
+    if(['state','set','pattern','boost','limits','ping'].includes(d.t)){const k=m.f+'|'+d.t;if((this.maxSeq.get(k)||0)>m.n)return;this.maxSeq.set(k,m.n);if(this.maxSeq.size>200)this.maxSeq.delete(this.maxSeq.keys().next().value)}
     if(this.role==='wearer'){if(d.t==='hello'||!this.other||!this.alive())this.other=m.f;else if(m.f!==this.other)return}
     else this.other=m.f;
     const was=this.alive();this.lastRx=now();
@@ -556,7 +571,7 @@ const MIN_BPM=20;
    她：節拍與安全引擎
    ================================================================ */
 const W={
-  limits:{max:180,minutes:30,minCool:10,allowRandom:true},flash:store.get('flash',true),
+  limits:{max:180,minutes:30,minCool:10,allowRandom:true},flash:store.get('flash',true),dm:store.get('dm',true),
   base:0,pattern:null,boostV:0,boostAt:0,coolUntil:0,locked:false,slowUntil:0,
   out:0,reason:'',start:0,edges:0,edgeTimes:[],near:0,lastNear:0,lost:0,maxOut:0,beats0:0,timeUp:false,ended:false,
   wasAlive:false,verdict:'',lastTick:0,sched:[],hitAt:0,
@@ -670,6 +685,18 @@ function wSummary(){
 function wEnd(){W.ended=true;wClearDrive();const s=wSummary();Net.send({t:'summary',sum:s});showSummary(s)}
 function wOverlay(big,sub,ms){$('#wOvBig').textContent=big;$('#wOvSub').textContent=sub||'';$('#wOverlay').hidden=false;clearTimeout(wOverlay.tm);if(ms)wOverlay.tm=setTimeout(()=>$('#wOverlay').hidden=true,ms)}
 
+const DM={lanes:[0,0,0,0],h:42};
+function danmaku(text,cls){
+  if(!W.dm||!text)return;
+  const box=$('#danmaku');if(!box)return;
+  const t=Date.now();let lane=0;for(let i=1;i<DM.lanes.length;i++)if(DM.lanes[i]<DM.lanes[lane])lane=i;
+  const el=document.createElement('div');el.className='dm '+(cls||'');el.textContent=text;
+  const dur=Math.max(6,Math.min(12,6+String(text).length*0.18));
+  el.style.top=(lane*DM.h)+'px';el.style.setProperty('--dur',dur+'s');
+  DM.lanes[lane]=Math.max(DM.lanes[lane],t)+1500+String(text).length*110;
+  el.addEventListener('animationend',()=>el.remove());box.append(el);
+  while(box.children.length>12)box.firstChild.remove();
+}
 function wOnData(d){
   const B=v=>clamp(+v||0,0,240);
   switch(d.t){
@@ -683,11 +710,11 @@ function wOnData(d){
     case'boost':W.boostV=B(d.v);W.boostAt=now();break;
     case'edge':wEdge(d.cool,d.count);break;
     case'zero':wClearDrive();break;
-    case'info':$('#wEvent').textContent=d.text||'';break;
+    case'info':$('#wEvent').textContent=d.text||'';if(document.body.classList.contains('compact'))danmaku(d.text,'sys');break;
     case'verdict':{
       W.verdict=d.v;const m={allow:['他允許你了','可以了，不用再忍了'],deny:['不允許','還不行，繼續忍住'],more:['再來一輪','還沒結束']}[d.v];
       if(m)wOverlay(m[0],m[1],7000);break;}
-    case'msg':addLog($('#wLog'),'他：'+d.text);break;
+    case'msg':addLog($('#wLog'),'他：'+d.text);danmaku(d.text,'him');break;
     case'end':wEnd();break;
     case'restart':wResetGame();show('wPlay');break;
   }
@@ -718,6 +745,7 @@ function startWearer(){
   Net.host(genCode(),code=>{$('#wCode').textContent=code});
   setInterval(wTick,100);setInterval(wRender,200);setInterval(wState,500);
   chipsInto($('#wPresets'),['好舒服','快一點','慢一點','不要停','受不了了','求你','❤️'],t=>wMsg(t));
+  chipsInto($('#wQuick'),['❤️','好舒服','快一點','慢一點','不要停','受不了了','求你'],t=>{wMsg(t);danmaku('我：'+t,'me')});
   $('#wSend').onclick=()=>{const v=$('#wMsg').value.trim();if(v){wMsg(v);$('#wMsg').value=''}};
   $('#wMsg').onkeydown=e=>{if(e.key==='Enter')$('#wSend').click()};
   $('#sNear').onclick=()=>wSignal('near');$('#sMore').onclick=()=>wSignal('more');$('#sSlow').onclick=()=>wSignal('slow');$('#sLost').onclick=()=>wSignal('lost');
@@ -968,7 +996,7 @@ function openSettings(){
   const isW=Net.role==='wearer';$('#setW').hidden=!isW;$('#setChimeRow').hidden=isW;
   $('#setSound').value=Metro.sound;$('#setVol').value=Metro.vol;$('#setVolVal').textContent=Math.round(Metro.vol*100)+'%';
   $('#setChime').checked=C.chime;$('#setMix').checked=Metro.mix;$('#endConfirm').hidden=true;
-  if(isW){$('#setMax').value=W.limits.max;$('#setMaxVal').textContent=W.limits.max;$('#setAllowRandom').checked=W.limits.allowRandom;$('#setFlash').checked=W.flash}
+  if(isW){$('#setDm').checked=W.dm;$('#setMax').value=W.limits.max;$('#setMaxVal').textContent=W.limits.max;$('#setAllowRandom').checked=W.limits.allowRandom;$('#setFlash').checked=W.flash}
   $('#settings').hidden=false;
 }
 $('#setSound').onchange=e=>{Metro.setSound(e.target.value);Metro.init().then(()=>Metro.ok()&&Metro.click(Metro.ctx.currentTime+0.02))};
@@ -976,6 +1004,7 @@ $('#setVol').oninput=e=>{Metro.setVol(+e.target.value);$('#setVolVal').textConte
 $('#setChime').onchange=e=>{C.chime=e.target.checked;store.set('chime',C.chime)};
 $('#setMix').onchange=e=>{Metro.mix=e.target.checked;store.set('mix',Metro.mix);try{if(navigator.audioSession)navigator.audioSession.type=Metro.mix?'ambient':'playback'}catch(err){}};
 $('#setFlash').onchange=e=>{W.flash=e.target.checked;store.set('flash',W.flash)};
+$('#setDm').onchange=e=>{W.dm=e.target.checked;store.set('dm',W.dm)};
 const updLimits=()=>{W.limits.max=+$('#setMax').value;W.limits.allowRandom=$('#setAllowRandom').checked;$('#setMaxVal').textContent=W.limits.max;store.set('limits',W.limits);wSendLimits()};
 $('#setMax').addEventListener('input',updLimits);$('#setAllowRandom').addEventListener('change',updLimits);
 $('#setEnd').onclick=()=>$('#endConfirm').hidden=false;
